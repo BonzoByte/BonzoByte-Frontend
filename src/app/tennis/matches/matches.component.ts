@@ -69,6 +69,8 @@ interface AppliedMatchFilter {
 }
 
 import {announcedMatches, AnnouncedFixtures, retainDrawEstimate} from '../../core/helpers/announced-grid';
+import {historicalGridHandoff} from '../../core/helpers/historical-grid-handoff';
+import {historicalGridEvidence} from '../../core/helpers/historical-grid-evidence';
 import {tennisTodayTarget} from '../../core/helpers/match-link';
 interface BootstrapDatesResult {
     dates: string[];
@@ -1064,7 +1066,11 @@ export class MatchesComponent implements OnInit, OnDestroy {
             return {...data,matches:[...data.matches.map(m=>retainDrawEstimate(m,draws.get(m.dateTime?.slice(0,10)+':'+m.matchTPId))),...extra],
                 missingDays:data.missingDays.filter(d=>!extra.some(m=>sourceCalendarDate(m.dateTime)===d))};
         }));
-        this.dailyRequest = source.pipe(takeUntil(this.destroy$)).subscribe({
+        this.dailyRequest = source.pipe(
+            switchMap(data => day < today && this.probabilityFirst
+                ? historicalGridHandoff(data,day,historicalGridEvidence,d=>this.staticArchives.getDaily(d))
+                : of(data)),
+            takeUntil(this.destroy$)).subscribe({
             next: (data) => {
                 this.unresolvedTimeCount = data.unresolvedCount;
                 this.missingArchiveDays = data.missingDays;
