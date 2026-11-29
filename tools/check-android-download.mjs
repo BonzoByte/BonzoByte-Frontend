@@ -7,8 +7,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 const origin = 'https://bonzobyte.com';
-const url = origin + '/android', filename = 'BonzoByte-0.2.1-5.apk';
+const url = origin + '/android', filename = 'BonzoByte-0.2.2-6.apk';
 const apkPath = '/downloads/' + filename;
+const qrName = filename.replace(/\.apk$/, '-QR.png');
+const qrPath = '/downloads/' + qrName;
 const landingPage = new URL('../public/android.html', import.meta.url);
 const apkHeaders = {
     'content-type': 'application/vnd.android.package-archive',
@@ -20,6 +22,7 @@ if (process.argv.includes('--preflight')) {
     const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
     const link = html.match(/<a\b[^>]*>Preuzmi APK<\/a>/)?.[0];
     assert.ok(link?.includes(`href="${apkPath}"`) && link.includes(`download="${filename}"`), 'Wrong APK link');
+    assert.ok(html.includes(`src="${qrPath}"`), 'Wrong release QR image');
     assert.equal(config.rewrites.find(rule => rule.source === '/android')?.destination, '/android.html');
     const rule = config.headers.find(rule => rule.source === apkPath);
     assert.ok(rule, 'Missing versioned APK headers');
@@ -40,6 +43,11 @@ try {
     }));
     const response = await page.goto(url);
     assert.equal(response.status(), 200);
+    assert.equal(await page.locator(`img[src="${qrPath}"]`).count(), 1);
+    const qrResponse = await context.request.get(origin + qrPath, { maxRedirects: 0 });
+    assert.equal(qrResponse.status(), 200);
+    assert.match(qrResponse.headers()['content-type'], /^image\/png\b/i);
+    assert.ok((await qrResponse.body()).equals(await readFile(new URL('../public/downloads/' + qrName, import.meta.url))), 'Deployed QR differs from the release QR');
     const button = page.getByRole('link', { name: 'Preuzmi APK', exact: true });
     const rect = await button.boundingBox();
     assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 360 && rect.height >= 48);
