@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 const origin = 'https://bonzobyte.com';
-const url = origin + '/android', filename = 'BonzoByte-0.2.2-6.apk';
+const url = origin + '/android', filename = 'BonzoByte-0.2.3-7.apk';
 const apkPath = '/downloads/' + filename;
 const qrName = filename.replace(/\.apk$/, '-QR.png');
 const qrPath = '/downloads/' + qrName;
