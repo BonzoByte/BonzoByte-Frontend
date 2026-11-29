@@ -1,4 +1,5 @@
 {
+  "compare": {"title":"Usporedi igrače","back":"Igrači","intro":"Odaberi dva igrača, čak i ako se nikada nisu susreli. Prazan datum prikazuje njihove posljednje arhivirane rejtinge. Za usporedbu u prošlosti odaberi datum: koristimo samo podatke iz ranijih dana.","player":"Igrač {{n}}","before":"Prije datuma (neobavezno)","latest":"Posljednje stanje u arhivi","historical":"Stanje prije","invalid":"Odaberi današnji ili raniji datum.","loading":"Učitavam arhivu…","retry":"Arhiva se nije učitala. Pokušaj ponovno","metric":"Pokazatelj","record":"Pobjede i porazi u ocijenjenim mečevima","last":"Zadnja promjena rejtinga meča","note":"TS je arhivirani rejting. WP je hipotetska vjerojatnost dobivena iz dva rejtinga i njihovih nesigurnosti. WP uspoređujemo samo unutar istog toura. Crtica znači da nema dovoljno usporedivih podataka. Ovo nije objavljena prognoza meča."},
   "insightsBenchmark": {
     "title": "Povijesna uspješnost prognoze pobjednika",
     "intro": "Koliko je često model u arhivi pogodio pobjednika? Ovaj povijesni izračun odvojen je od rezultata prognoza objavljenih prije početka meča.",

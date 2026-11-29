@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
 import { StaticArchivesService } from '../../core/services/static-archives.service';
 import { PlayerIndex } from '../../core/models/tennis.model';
@@ -33,6 +34,7 @@ const PLAYER_PAGE_SIZE_STORAGE_KEY = 'bonzobyte.players.page-size.v1';
     CommonModule,
     TranslateModule,
     FormsModule,
+    RouterLink,
     NgbDatepickerModule,
     PlayerModalComponent,
     PlayerFilterModalComponent

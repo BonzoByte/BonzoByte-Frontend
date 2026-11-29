@@ -1,0 +1,45 @@
+<main class="panel">
+  <a routerLink="/players">← {{ 'compare.back' | translate }}</a>
+  <h1>{{ 'compare.title' | translate }}</h1>
+  <p>{{ 'compare.intro' | translate }}</p>
+  <div class="fields">
+    <div *ngFor="let s of slots; let i=index">
+      <label [for]="'find'+i">{{ 'compare.player' | translate:{n:i+1} }}</label>
+      <input [id]="'find'+i" type="search" autocomplete="off" [placeholder]="'catalog.playerSearch'|translate"
+        [ngModel]="s.query" (ngModelChange)="search(i,$event)" [disabled]="directoryBusy || directoryFailed">
+      <div class="options" *ngIf="s.options.length">
+        <button *ngFor="let p of s.options" (click)="select(i,p)">{{ p.playerName }} · {{p.countryISO3 || p.playerTPId}}</button>
+      </div>
+      <small *ngIf="!s.player && !s.options.length && s.query.trim().length>=2">{{ 'catalog.noPlayers' | translate }}</small>
+      <small *ngIf="s.busy">{{ 'compare.loading'|translate }}</small>
+      <button *ngIf="s.failed && s.player" (click)="select(i,s.player)">{{ 'compare.retry'|translate }}</button>
+    </div>
+    <label>{{ 'details.surface' | translate }}
+      <select [(ngModel)]="scope" (ngModelChange)="refresh()">
+        <option value="ALL">{{ 'matchDetails.allSurfaces'|translate }}</option><option value="S1">{{ 'surfaces.carpet'|translate }}</option>
+        <option value="S2">{{ 'surfaces.clay'|translate }}</option><option value="S3">{{ 'surfaces.grass'|translate }}</option><option value="S4">{{ 'surfaces.hard'|translate }}</option>
+      </select>
+    </label>
+    <label>{{ 'compare.before'|translate }}
+      <input type="date" [max]="today" [(ngModel)]="before" (ngModelChange)="refresh()">
+    </label>
+  </div>
+  <button *ngIf="before" (click)="before='';refresh()">{{ 'compare.latest'|translate }}</button>
+  <p *ngIf="!dateValid" role="alert">{{ 'compare.invalid'|translate }}</p>
+  <p *ngIf="directoryBusy" role="status">{{ 'compare.loading'|translate }}</p>
+  <button *ngIf="directoryFailed" (click)="loadDirectory()">{{ 'compare.retry'|translate }}</button>
+  <ng-container *ngIf="slots[0].view && slots[1].view">
+    <table><caption>{{ (before?'compare.historical':'compare.latest')|translate }} {{ before ? regional.date(before) : '' }}</caption>
+      <thead><tr><th scope="col">{{ 'compare.metric'|translate }}</th><th scope="col" *ngFor="let s of slots">{{ s.player?.playerName }}</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">{{ 'compare.record'|translate }}</th><td *ngFor="let s of slots">{{s.view!.wins}}–{{s.view!.losses}}</td></tr>
+        <tr><th scope="row">{{ 'compare.last'|translate }}</th><td *ngFor="let s of slots">{{ s.view!.points.M ? regional.date(s.view!.points.M!.d.slice(0,10)) : '—' }}</td></tr>
+        <ng-container *ngFor="let mode of modes">
+          <tr><th scope="row">TS · {{modeLabels[mode]|translate}}</th><td *ngFor="let s of slots">{{s.view!.points[mode] ? regional.number(s.view!.points[mode]!.t,2) : '—'}}</td></tr>
+          <tr><th scope="row">WP · {{modeLabels[mode]|translate}}</th><td *ngFor="let s of slots;let i=index">{{wp(mode,i)}}</td></tr>
+        </ng-container>
+      </tbody>
+    </table>
+    <p>{{ 'compare.note'|translate }}</p>
+  </ng-container>
+</main>

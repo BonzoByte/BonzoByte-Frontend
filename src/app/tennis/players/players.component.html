@@ -36,6 +36,7 @@
 
       <div class="date-right">
         <div class="topbar-right-tools">
+          <a class="link-button" routerLink="/players/compare">{{ 'compare.title' | translate }}</a>
           <input type="text" class="custom-date-input date-dmy topbar-search" [attr.placeholder]="'catalog.playerSearch' | translate"
             [(ngModel)]="searchTerm" (input)="onSearchInput()" [disabled]="loading" />
 

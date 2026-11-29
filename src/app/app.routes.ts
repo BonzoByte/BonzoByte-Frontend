@@ -48,6 +48,10 @@ export const routes: Routes = [
             import('./tennis/matches/matches.component').then(m => m.MatchesComponent),
     },
     {
+        path: 'players/compare',
+        loadComponent: () => import('./tennis/players/compare/compare.component').then(m => m.CompareComponent),
+    },
+    {
         path: 'players/matches/:playerTPId',
         loadComponent: () =>
             import('./tennis/matches/matches.component').then(m => m.MatchesComponent),

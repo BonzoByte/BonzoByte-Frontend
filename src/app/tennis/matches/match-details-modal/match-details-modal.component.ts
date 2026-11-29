@@ -24,6 +24,7 @@ import { CommonModule } from '@angular/common';
 import { SimpleChanges } from '@angular/core';
 import { FixturePreviewComponent } from './fixture-preview.component';
 import { dailyMatchDetails } from '../../../core/helpers/daily-match-details';
+import { ratingProbability } from '../../../core/helpers/player-comparison';
 import { ProvisionalScore, reversePublicScore } from '../../../core/helpers/provisional-match-result';
 import { ArchiveCoverageComponent } from '@app/shared/ui/archive-coverage/archive-coverage.component';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../../core/helpers/model-odds';
@@ -3225,33 +3226,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     // TRUESKILL -> WP MATH (Normal CDF approximation)
     // =================================================================================================
 
-    private readonly TS_BETA = 4.1666666667;
-
-    private erfApprox(x: number): number {
-        const sign = x < 0 ? -1 : 1;
-        x = Math.abs(x);
-        const a1 = 0.254829592,
-            a2 = -0.284496736,
-            a3 = 1.421413741,
-            a4 = -1.453152027,
-            a5 = 1.061405429;
-        const p = 0.3275911;
-        const t = 1.0 / (1.0 + p * x);
-        const y =
-            1.0 -
-            (((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t) * Math.exp(-x * x);
-        return sign * y;
-    }
-
-    private normalCdf(z: number): number {
-        return 0.5 * (1 + this.erfApprox(z / Math.SQRT2));
-    }
-
-    private calcWp1TrueSkill(p1mu: number, p1sd: number, p2mu: number, p2sd: number): number {
-        const denom = Math.sqrt(2 * this.TS_BETA * this.TS_BETA + p1sd * p1sd + p2sd * p2sd);
-        const z = (p1mu - p2mu) / denom;
-        return this.normalCdf(z);
-    }
+    private readonly calcWp1TrueSkill = ratingProbability;
 
     // =================================================================================================
     // MISC: TS strength helpers (stars + tooltips)

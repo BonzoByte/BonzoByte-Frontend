@@ -1,3 +1,4 @@
+import { sasaPath } from './archive-sasa.mjs';
 // Both the links and the reading guide work without booting the application.
 const copy = {
     en: {
@@ -74,6 +75,9 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <div class="example"><div class="score"><p class="kicker">${c.example}</p><div class="split"><b>${c.a} · 60%</b><b>${c.b} · 40%</b></div><div class="bar" aria-hidden="true"></div></div>
 <article><h3>${c.question}</h3><p>${c.answer}</p></article></div>
 <div class="notes"><article><h3>${c.oddsTitle}</h3><p>${c.odds}</p></article><article><h3>${c.chartsTitle}</h3><p>${c.charts}</p></article></div>
-<a href="/matches">${c.grid} →</a></section></main>
+<a href="/matches">${c.grid} →</a></section>
+<section class="guide" aria-labelledby="archive-stories"><h2 id="archive-stories">${lang === 'hr' ? 'Priče iz arhive' : 'Stories from the archive'}</h2>
+<a href="${sasaPath}" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>${lang === 'hr' ? '' : ' · In Croatian'}
+</section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;
 }

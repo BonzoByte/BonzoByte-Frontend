@@ -1,4 +1,5 @@
 {
+  "compare": {"title":"Compare players","back":"Players","intro":"Choose two players, even if they never met. Leave the date empty for their latest archived ratings, or choose a date to use only earlier days.","player":"Player {{n}}","before":"Before date (optional)","latest":"Latest archived ratings","historical":"Before","invalid":"Choose today or an earlier date.","loading":"Reading archive…","retry":"Could not load the archive. Try again","metric":"Measure","record":"Rated wins–losses","last":"Last match rating update","note":"TS is the archived rating; WP is a hypothetical comparison using the two ratings and their uncertainties. Only compare WP within the same tour. A dash means there is not enough comparable history. These are not published match predictions."},
   "insightsBenchmark": {
     "title": "Historical winner-pick accuracy",
     "intro": "How often did the archived model pick the winner? These historical figures are separate from the track record of forecasts published before play.",

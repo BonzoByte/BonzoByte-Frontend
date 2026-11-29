@@ -4,6 +4,7 @@ import { fixturesPath, serveFixtures } from './announced-fixtures-feed.mjs';
 import { modelDisplayPath, forecastGradePath, serveModelDisplay } from './model-display-feed.mjs';
 import { provisionalPath, serveProvisionalResults } from './provisional-results-feed.mjs';
 import { tennisFieldNote } from './tennis-field-note.mjs';
+import { sasaPath, sasaStory } from './archive-sasa.mjs';
 import { homeLanguage, tennisHome } from './tennis-home.mjs';
 import { createTennisToday } from './tennis-today-feed.mjs';
 
@@ -64,12 +65,12 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
                     'X-Robots-Tag':'index, follow', 'Vary':'Accept-Language',
                 }});
             }
-            if (['/tennis-stats','/tennis-stats/','/tennis-today','/tennis-today/','/sitemap.xml'].includes(pathname)) {
+            if (['/tennis-stats','/tennis-stats/','/tennis-today','/tennis-today/',sasaPath,sasaPath+'/','/sitemap.xml'].includes(pathname)) {
                 if (!['GET','HEAD'].includes(request.method)) return denied(405, 'METHOD_NOT_ALLOWED');
                 if (pathname.endsWith('/')) return new Response(null, {status:308,headers:{...privateHeaders,Location:pathname.slice(0,-1)+url.search}});
                 if (pathname === '/tennis-today') return tennisToday({request,backend,fetcher,headers:privateHeaders});
-                const isArticle = pathname === '/tennis-stats';
-                const body = isArticle ? tennisFieldNote : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bonzobyte.com/</loc></url><url><loc>https://bonzobyte.com/tennis-stats</loc></url><url><loc>https://bonzobyte.com/tennis-today</loc></url></urlset>';
+                const isArticle = pathname !== '/sitemap.xml';
+                const body = pathname === sasaPath ? sasaStory : isArticle ? tennisFieldNote : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bonzobyte.com/</loc></url><url><loc>https://bonzobyte.com/tennis-stats</loc></url><url><loc>https://bonzobyte.com/tennis-today</loc></url><url><loc>https://bonzobyte.com'+sasaPath+'</loc></url></urlset>';
                 return new Response(request.method === 'HEAD' ? null : body, {headers:{
                     ...privateHeaders,'X-Robots-Tag':isArticle ? 'index, follow' : privateHeaders['X-Robots-Tag'],
                     'Content-Type':isArticle?'text/html; charset=utf-8':'application/xml; charset=utf-8',
