@@ -340,6 +340,11 @@ export class StaticArchivesService {
       timeout(1200),map(modelDisplayDays),catchError(() => of(new Set<string>())),shareReplay(1));
     const local=()=>this.modelDisplayDays$!.pipe(switchMap(days=>days.has(day) ?
       this.http.get<unknown>(`/assets/model-display/${day}.json`).pipe(timeout(1200),catchError(()=>of(null))) : of(null)));
+    // A dated packet may already be live while the independently cached index is still yesterday's.
+    const recentKey=(offset:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Zagreb',year:'numeric',
+      month:'2-digit',day:'2-digit'}).format(Date.now()+offset*86400000).replace(/-/g,'');
+    if(day>=recentKey(-2) && day<=recentKey(1))
+      return this.http.get<unknown>(`/api/model-display/${day}`).pipe(timeout(6500),catchError(local));
     if(!this.remoteModelDisplayDays||this.remoteModelDisplayDays.expiresAt<=Date.now()){
       this.remoteModelDisplayDays={expiresAt:Date.now()+this.dailyCacheTtlMs,
         request$:this.http.get<unknown>('/api/model-display/index').pipe(
