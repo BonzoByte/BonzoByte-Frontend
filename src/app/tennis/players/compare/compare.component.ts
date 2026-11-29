@@ -1,7 +1,7 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule, DOCUMENT, Location } from '@angular/common';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { catchError, forkJoin, map, of, Subscription, throwError } from 'rxjs';
 import { StaticArchivesService } from '../../../core/services/static-archives.service';
@@ -20,6 +20,21 @@ const slot = ():Slot => ({ query:'', options:[], player:null, busy:false, failed
   templateUrl:'./compare.component.html', styleUrls:['./compare.component.scss']
 })
 export class CompareComponent implements OnInit, OnDestroy {
+  private readonly router=inject(Router);
+  private readonly location=inject(Location);
+  private readonly doc=inject(DOCUMENT);
+  close(){
+    const win=this.doc.defaultView;
+    const previous=this.router.lastSuccessfulNavigation?.previousNavigation?.finalUrl;
+    const source=previous ? new URL(this.router.serializeUrl(previous),this.doc.baseURI)
+      : this.doc.referrer ? new URL(this.doc.referrer) : null;
+    if(win && win.history.length>1 && source?.origin===win.location.origin &&
+        (source.pathname==='/players' || source.pathname.startsWith('/price-iz-arhive/'))){
+      this.location.back();
+    }else{
+      void this.router.navigateByUrl('/players',{replaceUrl:true});
+    }
+  }
   constructor(private archives:StaticArchivesService, public regional:RegionalSettingsService) {}
   slots=[slot(),slot()];
   modes=modes;

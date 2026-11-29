@@ -1,5 +1,9 @@
-<main class="panel">
-  <a routerLink="/players">← {{ 'compare.back' | translate }}</a>
+<main class="panel bb-glass-surface bb-glass-surface--readable">
+  <div class="compare-toolbar">
+    <a routerLink="/players">← {{ 'compare.back' | translate }}</a>
+    <button type="button" class="compare-close" (click)="close()"
+      [attr.aria-label]="'common.close' | translate" [title]="'common.close' | translate"><span aria-hidden="true">×</span></button>
+  </div>
   <h1>{{ 'compare.title' | translate }}</h1>
   <p>{{ 'compare.intro' | translate }}</p>
   <div class="fields">

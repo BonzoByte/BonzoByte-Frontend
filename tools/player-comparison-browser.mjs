@@ -4,6 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {brotliCompressSync} from 'node:zlib';
+import {sasaPath,sasaStory} from '../server/archive-sasa.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const [build,archives]=process.argv.slice(2);
 assert.ok(build && archives,'Pass built browser directory and companion player archive directory');
@@ -14,6 +15,7 @@ try {
  await page.route('**/*',async r=>{
    const u=new URL(r.request().url()),p=u.pathname;
    if(u.hostname!=='localhost')return r.abort();
+   if(p===sasaPath)return r.fulfill({contentType:'text/html',body:sasaStory});
    if(p==='/api/archives/players/manifest')return r.fulfill({json:{players:{url:'sample.br',version:'test'}}});
    if(p==='/api/archives/players/index/sample.br')return r.fulfill({body:brotliCompressSync(JSON.stringify(index))});
    const m=p.match(/^\/api\/archives\/players\/(matches|ts)\/(401375|401441)$/);
@@ -26,7 +28,7 @@ try {
  });
  await page.goto('http://localhost/players');
  const reject=page.getByRole('button',{name:/reject all optional/i});
- if(await reject.isVisible())await reject.click();
+ await page.addLocatorHandler(reject,()=>reject.click(),{times:1});
  await page.locator('a[href="/players/compare"]').click({timeout:18000});
  for(const [i,q] of ['hirsz','koll'].entries()){
    await page.locator('#find'+i).fill(q);
@@ -41,5 +43,18 @@ try {
  await page.locator('select').last().selectOption('S3');
  assert.doesNotMatch(await wp.innerText(),/%/);
  assert.ok(await page.locator('main.panel').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
- assert.equal(seen.size,4);console.log('360px guest flow: latest WP, 1994 missing WP, date-safe records, surface and width OK.');
+ assert.equal(seen.size,4);
+ const close=page.locator('main.panel').getByRole('button',{name:'Close',exact:true});
+ const box=await close.boundingBox();assert.ok(box && box.width>=44 && box.height>=44);
+ const panel=page.locator('main.panel');
+ assert.notEqual(await panel.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await panel.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
+ await close.focus();await page.keyboard.press('Enter');await page.waitForURL('http://localhost/players');
+ await page.goto('http://localhost'+sasaPath);
+ await page.locator('a[href="/players/compare"]').click();
+ await close.click();await page.waitForURL('http://localhost'+sasaPath);
+ await page.goto('http://localhost/players/compare');
+ await close.click();await page.waitForURL('http://localhost/players');
+ console.log('360px guest: archive data, width, glass/reduced motion, 44px close, keyboard, list/story returns and direct-link fallback OK.');
 }finally{await browser.close();}
