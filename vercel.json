@@ -62,7 +62,7 @@
       { "key": "Referrer-Policy", "value": "same-origin" }
     ]
   }, {
-    "source": "/((?!tennis-stats$|tennis-today$).*)",
+    "source": "/((?!tennis-stats$|tennis-today$).+)",
     "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }]
   }],
   "rewrites": [

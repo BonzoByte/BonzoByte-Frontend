@@ -36,9 +36,10 @@
         </nav>
 
         <div class="brand-title">
-            <a routerLink="/" class="main-title brand-link" [attr.aria-label]="'navigation.home' | translate">
+            <a *ngIf="!isLoggedIn && !billingLab; else appHomeLink" href="/" class="main-title brand-link" [attr.aria-label]="'navigation.home' | translate">
                 BonzoByte
             </a>
+            <ng-template #appHomeLink><a routerLink="/" class="main-title brand-link" [attr.aria-label]="'navigation.home' | translate">BonzoByte</a></ng-template>
             <span class="brand-beta" lang="en">Public Beta</span>
         </div>
 

@@ -10,12 +10,25 @@ const handler = (override = {}) => createBetaProxy({ settings: { ...settings, ..
     fetcher() { assert.fail('public browsing must not fetch a beta session'); } });
 
 test('public pages, deep links and assets open without a code or cookie', async () => {
-    for (const p of ['/', '/matches', '/players', '/tournaments', '/tennis-break', '/main.js', '/assets/i18n/en.json']) {
+    for (const p of ['/?ref=example', '/matches', '/players', '/tournaments', '/tennis-break', '/main.js', '/assets/i18n/en.json']) {
         const response = await handler()(req(p));
         assert.equal(response.headers.get('x-middleware-next'), '1');
         assert.equal(response.headers.get('location'), null);
         assert.match(response.headers.get('cache-control'), /no-store/);
     }
+});
+test('the public homepage offers an anonymous daily desk and a real reading guide in static HTML', async () => {
+    for (const [p,language,expected] of [['/','en','en'],['/','hr-HR, en;q=0.8','hr'],['/?lang=hr','en','hr'],['/?utm_source=google','hr;q=0,en','en']]) {
+        const response=await handler()(req(p,'GET',{'accept-language':language}));
+        assert.equal(response.status,200);
+        assert.equal(response.headers.get('content-language'),expected);
+        assert.equal(response.headers.get('x-robots-tag'),'index, follow');
+        const html=await response.text(); assert.ok(html.includes('rel="canonical" href="'+origin+'/"'));
+        for(const s of ['href="/tennis-today"','href="#kako-citati-prognozu"','id="kako-citati-prognozu"','href="/matches"',expected==='hr'?'Današnji mečevi':'Today’s matches',expected==='hr'?'Kako čitati prognozu':'How to read a prediction']) assert.ok(html.includes(s),s);
+    }
+    const head=await handler()(req('/','HEAD'));assert.equal(head.headers.get('x-robots-tag'),'index, follow');assert.equal(await head.text(),'');
+    assert.match((await handler()(req('/?token=test'))).headers.get('x-robots-tag'),/noindex/);
+    assert.equal((await handler()(req('/','POST',{origin}))).status,405);
 });
 test('public API/OAuth/photo requests keep the exact same backend and query', async () => {
     for (const p of ['/api/archives/daily/20261110', '/api/auth/google', '/api/auth/google/callback?error=access_denied', '/uploads/avatars/fixture.webp']) {
