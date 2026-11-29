@@ -7,9 +7,10 @@ import { BbModalShellComponent } from '../bb-modal-shell.component/bb-modal-shel
 import en from '../../../../assets/i18n/en.json';
 import hr from '../../../../assets/i18n/hr.json';
 import { SiteInsightsService } from '../../../core/services/site-insights.service';
+import { PrivacyPolicyComponent } from './privacy-policy.component';
 
 @Component({ selector: 'app-privacy', standalone: true,
-    imports: [CommonModule, FormsModule, TranslateModule, BbModalShellComponent],
+    imports: [CommonModule, FormsModule, TranslateModule, BbModalShellComponent, PrivacyPolicyComponent],
     templateUrl: './privacy.component.html', styleUrls: ['./privacy.component.scss'] })
 export class PrivacyComponent {
     analytics = false;

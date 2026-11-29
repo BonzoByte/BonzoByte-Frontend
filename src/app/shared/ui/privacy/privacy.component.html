@@ -28,18 +28,8 @@
       (change)="siteInsights.setExcluded($any($event.target).checked)"><strong>{{ copy.excludeBrowser }}</strong></label>
     <p>{{ copy.excludeBrowserText }}</p>
     <p>{{ copy.duration }}</p>
-    <details><summary>{{ copy.storageTitle }}</summary>
-      <h5>{{ copy.necessary }}</h5><p>{{ copy.necessaryText }}</p>
-      <h5>{{ copy.preferences }}</h5><p>{{ copy.preferencesText }}</p>
-      <p>{{ copy.withdraw }}</p>
-      <p>{{ copy.popularityWithdraw }}</p>
-      <p>{{ copy.storageText }}</p>
-      <p>{{ copy.externalText }}</p>
-      <p>{{ copy.referralText }}</p>
-      <p><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> ·
-        <a href="https://www.paypal.com/webapps/mpp/ua/privacy-full" target="_blank" rel="noopener noreferrer">PayPal Privacy Statement</a> ·
-        <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></p>
-      <p>{{ copy.contact }} <a href="mailto:info@bonzobyte.com">info&#64;bonzobyte.com</a></p>
+    <details><summary>{{ copy.policyTitle }}</summary>
+      <app-privacy-policy [embedded]="true"></app-privacy-policy>
     </details>
     <p *ngIf="privacy.storageUnavailable()" role="status">{{ copy.storageUnavailable }}</p>
     <div class="privacy-actions">

@@ -1,9 +1,14 @@
-<article class="privacy-policy bb-glass-surface bb-glass-surface--readable">
-  <h1>{{ copy.policyTitle }}</h1>
-  <p>{{ copy.summary }}</p>
-  <button type="button" class="privacy-policy-settings" aria-haspopup="dialog" (click)="privacy.open()">
-    {{ copy.settings }}
-  </button>
+<article [class.privacy-policy]="!embedded" [class.bb-glass-surface]="!embedded" [class.bb-glass-surface--readable]="!embedded">
+  @if (!embedded) {
+    <header>
+      <h1>{{ copy.policyTitle }}</h1>
+      <a class="notice-close" routerLink="/matches" [replaceUrl]="true" [attr.aria-label]="'common.close' | translate" [title]="'common.close' | translate">×</a>
+    </header>
+    <p>{{ copy.summary }}</p>
+    <button type="button" class="privacy-policy-settings" aria-haspopup="dialog" (click)="privacy.open()">
+      {{ copy.settings }}
+    </button>
+  }
 
   <h2>{{ copy.necessary }}</h2>
   <p>{{ copy.necessaryText }}</p>
@@ -34,9 +39,9 @@
   <p>{{ copy.storageText }}</p>
   <p>{{ copy.externalText }}</p>
   <ul>
-    <li><a href="https://policies.google.com/privacy">Google</a></li>
-    <li><a href="https://www.paypal.com/webapps/mpp/ua/privacy-full">PayPal</a></li>
-    <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></li>
+    <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google</a></li>
+    <li><a href="https://www.paypal.com/webapps/mpp/ua/privacy-full" target="_blank" rel="noopener noreferrer">PayPal</a></li>
+    <li><a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare</a></li>
   </ul>
   <p>{{ copy.contact }} <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a></p>
 </article>

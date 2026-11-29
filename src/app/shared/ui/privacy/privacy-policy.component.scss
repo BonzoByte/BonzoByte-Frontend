@@ -14,7 +14,12 @@
   overflow-wrap: anywhere;
 }
 
+:host(.embedded) { padding: 0; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { font-size: clamp(1.55rem, 4vw, 2rem); }
+a.notice-close { display: grid; place-items: center; min-width: 44px; min-height: 44px;
+  border-radius: 8px; font-size: 1.5rem; text-decoration: none; }
+a.notice-close:hover { background: var(--bb-control-bg); }
 h2 { font-size: 1rem; margin-block: 1.5rem 0.25rem; }
 p { margin-block: 0 0.75rem; }
 
