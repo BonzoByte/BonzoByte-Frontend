@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 const origin = 'https://bonzobyte.com';
-const url = origin + '/android', filename = 'BonzoByte-0.2.0.apk';
+const url = origin + '/android', filename = 'BonzoByte-0.2.1-5.apk';
 const apkPath = '/downloads/' + filename;
 const landingPage = new URL('../public/android.html', import.meta.url);
 const apkHeaders = {
