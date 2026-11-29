@@ -47,6 +47,7 @@ export function tennisHome(lang) {
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${c.title}</title><meta name="description" content="${c.description}"><meta name="robots" content="index, follow">
 <link rel="canonical" href="https://bonzobyte.com/"><link rel="icon" href="/favicon.ico">
+<meta name="google-adsense-account" content="ca-pub-4843347326343521">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#102829;color:#f8f5e9;font:1rem/1.55 system-ui,sans-serif}
 main,nav,footer{width:min(100% - 2rem,64rem);margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 0}
