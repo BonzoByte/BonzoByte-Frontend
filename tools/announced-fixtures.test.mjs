@@ -12,6 +12,9 @@ test('shared match grid exposes only tournament, public player attributes and ve
     const fetch=async(g)=>(await (await send({...example,matches:[{...example.matches[0],grid:g}]})).json()).matches[0];
     const row=await fetch(grid);assert.deepEqual(row.grid.players.map(p=>p.id),[2,4]);assert.equal(row.grid.forecast.p,.72);
     assert.equal(row.grid.forecast.model,undefined);assert.equal(row.grid.result,undefined);assert.equal(row.grid.players[1].secret,undefined);
+    const unclocked=(await (await send({...example,matches:[{...example.matches[1],grid:{...grid,forecast:null,estimate:.56}}]})).json()).matches[0];
+    assert.equal(unclocked.start,null);assert.equal(unclocked.grid.estimate,.56);assert.equal(unclocked.grid.forecast,undefined);
+    assert.equal((await fetch({...grid,estimate:.56})).grid.estimate,undefined);
     assert.equal((await fetch({...grid,forecast:{p:1.4,at:grid.forecast.at}})).grid.forecast,undefined);
     assert.equal((await fetch({...grid,forecast:{p:.72,at:'2026-11-28T00:00:00Z'}})).grid.forecast,undefined);
 });

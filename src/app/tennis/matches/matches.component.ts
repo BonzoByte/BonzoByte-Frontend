@@ -68,7 +68,7 @@ interface AppliedMatchFilter {
     valueFilter: 'all' | 'valueOnly'; confidence: 'all' | '60' | '70' | '80'; plBasis?: 'fair' | 'median';
 }
 
-import {announcedMatches, AnnouncedFixtures} from '../../core/helpers/announced-grid';
+import {announcedMatches, AnnouncedFixtures, retainDrawEstimate} from '../../core/helpers/announced-grid';
 import {tennisTodayTarget} from '../../core/helpers/match-link';
 interface BootstrapDatesResult {
     dates: string[];
@@ -820,6 +820,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 this.projectAvailableDays();
                 const latestSourceDay = dates[dates.length - 1];
                 if (this.rememberedDay) return of(rememberedArchiveDay(this.rememberedDay, this.availableDates, latestSourceDay));
+                // A published draw is browsable even before the daily result archive is ready.
+                const today = dayAt(Date.now(), this.regional.timeZone());
+                if (this.availableDates.includes(today)) return of(today);
                 return this.staticArchives.getDaily(latestSourceDay).pipe(
                     map(rows => {
                         this.latestSourceMatches = rows;
@@ -1057,7 +1060,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 if(known.has(m.matchTPId)||(m.plannedStartUtc?dayAt(Date.parse(m.plannedStartUtc),zone):sourceCalendarDate(m.dateTime))!==day)return false;
                 known.add(m.matchTPId);return true;
             });
-            return {...data,matches:[...data.matches,...extra],missingDays:data.missingDays.filter(d=>!extra.some(m=>sourceCalendarDate(m.dateTime)===d))};
+            const draws=new Map(packets.flat().map(m=>[m.dateTime?.slice(0,10)+':'+m.matchTPId,m] as const));
+            return {...data,matches:[...data.matches.map(m=>retainDrawEstimate(m,draws.get(m.dateTime?.slice(0,10)+':'+m.matchTPId))),...extra],
+                missingDays:data.missingDays.filter(d=>!extra.some(m=>sourceCalendarDate(m.dateTime)===d))};
         }));
         this.dailyRequest = source.pipe(takeUntil(this.destroy$)).subscribe({
             next: (data) => {

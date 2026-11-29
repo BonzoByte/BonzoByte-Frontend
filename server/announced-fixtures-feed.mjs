@@ -16,7 +16,8 @@ function grid(g,now){
         level:label(g.level),surfaceId:id(g.surfaceId)?g.surfaceId:null,surface:label(g.surface),country:country(g.country),
         players:g.players.map(p=>({id:p.id,country:country(p.country),rank:label(p.rank),seed:label(p.seed)})),
         ...(Number.isFinite(f?.p)&&f.p>0&&f.p<1&&Date.parse(f.at)<=now?
-            {forecast:{p:f.p,at:new Date(f.at).toISOString()}}:g.insufficient===true?{insufficient:true}:{})};
+            {forecast:{p:f.p,at:new Date(f.at).toISOString()}}:Number.isFinite(g.estimate)&&g.estimate>0&&g.estimate<1?
+            {estimate:g.estimate}:g.insufficient===true?{insufficient:true}:{})};
 }
 export async function serveFixtures({request,day,fetcher,headers,now=Date.now()}){
     const send=(status,body)=>new Response(request.method==='HEAD'?null:JSON.stringify(body),{
