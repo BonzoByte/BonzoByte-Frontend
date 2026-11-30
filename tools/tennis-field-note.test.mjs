@@ -23,7 +23,12 @@ test('the homepage, article and daily desk are indexable; no client execution ne
  assert.equal((await go('/tennis-stats','invited')).status,303);assert.equal((await go('/tennis-stats','public','POST')).status,403);
 });
 test('guests can find the Croatian story from home and reach the comparison; private mode is unchanged',async()=>{
- for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+sasaPath+'"'));
+ for(const [lang,cup,opponent,link] of [['hr','Davis Cupu 1994.','Norveške','Istraži arhivu igrača'],['en','1994 Davis Cup','Norway','Explore the player archive']]){
+   const home=await (await go('/?lang='+lang)).text();
+   const section=home.match(/<section[^>]*aria-labelledby="archive-stories"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+   assert.ok(section);
+   for(const expected of ['href="'+sasaPath+'" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>','Saša Hiršzon',cup,opponent,'<a href="/players">'+link+'</a>'])assert.ok(section.includes(expected),lang+': '+expected);
+ }
  const r=await go(sasaPath); assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const html=await r.text();for(const s of ['lang="hr"','15:13','href="/players/compare"'])assert.ok(html.includes(s));
  assert.equal((await go(sasaPath,'invited')).status,303);assert.equal((await go(sasaPath+'/')).headers.get('location'),sasaPath);

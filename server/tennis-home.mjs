@@ -14,6 +14,8 @@ const copy = {
         odds: 'Divide 1 by the estimated probability: 1 ÷ 0.60 ≈ 1.67 for A, and 1 ÷ 0.40 = 2.50 for B. These are model odds, not prices offered by a bookmaker.',
         chartsTitle: 'Look behind the number',
         charts: 'Open a match in the grid. TS shows how the players’ strength ratings changed over time; WP shows how the model’s estimated chances changed. Neither is an official tour ranking.',
+        storyIntro: 'With Croatia and Norway tied at 2–2 in the 1994 Davis Cup, Saša Hiršzon took the court for the deciding match.',
+        players: 'Explore the player archive',
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -29,6 +31,8 @@ const copy = {
         odds: 'Podijeli 1 s procjenom vjerojatnosti: 1 ÷ 0,60 ≈ 1,67 za igrača A, a 1 ÷ 0,40 = 2,50 za igrača B. To su kvote modela, ne ponuda kladionice.',
         chartsTitle: 'Pogledaj što stoji iza brojke',
         charts: 'Otvori detalje meča u tablici. TS prikazuje kako se mijenjala procjena snage igrača, a WP kako se mijenjala procjena njihovih šansi za pobjedu. Ni jedan grafikon nije službena rang-lista.',
+        storyIntro: 'Saša Hiršzon donio je Hrvatskoj treći bod protiv Norveške u Davis Cupu 1994.',
+        players: 'Istraži arhivu igrača',
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };
@@ -78,6 +82,8 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <a href="/matches">${c.grid} →</a></section>
 <section class="guide" aria-labelledby="archive-stories"><h2 id="archive-stories">${lang === 'hr' ? 'Priče iz arhive' : 'Stories from the archive'}</h2>
 <a href="${sasaPath}" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>${lang === 'hr' ? '' : ' · In Croatian'}
+<p>${c.storyIntro}</p>
+<a href="/players">${c.players}</a>
 </section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;
 }
