@@ -420,6 +420,13 @@
                         <tr *ngIf="rowPresentation(match) as view" [attr.data-match-id]="match.matchTPId"
                             [class.desk-selected]="deskTarget?.id === match.matchTPId && deskTarget?.day === currentDateISO"
                             [attr.tabindex]="deskTarget?.id === match.matchTPId ? -1 : null">
+                            @let locked = isDetailsLocked(match);
+                            <ng-template #lockedButton let-label>
+                                <button type="button" class="details-icon-btn details-icon-btn--locked logreg"
+                                    (click)="openDetails(match)" [title]="label" [attr.aria-label]="label">
+                                    <span aria-hidden="true">🔒</span>
+                                </button>
+                            </ng-template>
                             <td class="match-date-cell" [title]="view.dateTitle">{{ view.date }}
                                 <time *ngIf="view.plannedStartUtc" class="match-planned-start"
                                     [attr.aria-label]="view.dateTitle" [attr.datetime]="view.plannedStartUtc">{{ view.plannedStart }}</time>
@@ -436,13 +443,18 @@
                             </td>
 
                             <td class="matchup-cell">
-                                <app-match-players-cell [match]="match" [labels]="view" [selectedSide]="view.prediction?.side === 'p1' ? 1 : view.prediction?.side === 'p2' ? 2 : undefined" (playerOpened)="openPlayerPage($event === 1 ? match.player1TPId : match.player2TPId)"></app-match-players-cell>
+                                <app-match-players-cell [match]="match" [labels]="view" [selectedSide]="locked ? undefined : view.prediction?.side === 'p1' ? 1 : view.prediction?.side === 'p2' ? 2 : undefined" (playerOpened)="openPlayerPage($event === 1 ? match.player1TPId : match.player2TPId)"></app-match-players-cell>
                             </td>
 
                             <td class="col-center match-result-cell">
                                 <app-match-result-cell [match]="match" [presentation]="view" [provisional]="provisionalResult(match)"></app-match-result-cell>
                             </td>
 
+                            @if (locked && probabilityFirst) {
+                            <td class="col-center market-odds-cell">
+                                <ng-container *ngTemplateOutlet="lockedButton; context: { $implicit: ('modelPerformance.modelOdds' | translate) + ' · ' + ('matchGrid.lockedAria' | translate) }"></ng-container>
+                            </td>
+                            } @else {
                             <td class="col-center market-odds-cell" [title]="view.oddsTitle">
                                 <ng-container *ngIf="view.odds as odds; else noVerifiedOdds">
                                     <div class="market-odds-cell__values"
@@ -464,6 +476,12 @@
                                 </ng-template>
                             </td>
 
+                            }
+                            @if (locked) {
+                            <td class="col-center prediction-cell">
+                                <ng-container *ngTemplateOutlet="lockedButton; context: { $implicit: ('matches.predictionMarket' | translate) + ' · ' + ('matchGrid.lockedAria' | translate) }"></ng-container>
+                            </td>
+                            } @else {
                             <td class="col-center prediction-cell" [ngClass]="view.predictionClass"
                                 [title]="view.predictionTitle">
                                 <ng-container *ngIf="view.prediction as prediction; else noPrediction">
@@ -510,6 +528,7 @@
                                 </ng-template>
                             </td>
 
+                            }
                             <td *ngIf="!probabilityFirst" class="col-center model-pl-cell" [ngClass]="view.plClass"
                                 [title]="view.plTitle">
                                 {{ view.pl }}
@@ -523,20 +542,14 @@
                             </td>
                             <td class="col-center discussion-cell"><app-discussion-count [match]="match"></app-discussion-count></td>
                             <td class="col-center details-cell">
-                                <ng-container *ngIf="!isDetailsLocked(match); else lockedTpl">
+                                @if (!locked) {
                                     <button type="button" class="details-icon-btn logreg" (click)="openDetails(match)"
                                         [attr.title]="'matchGrid.openDetails' | translate" [attr.aria-label]="'matchGrid.openDetails' | translate">
                                         <span aria-hidden="true">i</span>
                                     </button>
-                                </ng-container>
-
-                                <ng-template #lockedTpl>
-                                    <button type="button" class="details-icon-btn details-icon-btn--locked logreg"
-                                        (click)="openDetails(match)" [attr.title]="'matchGrid.lockedDetails' | translate"
-                                        [attr.aria-label]="'matchGrid.lockedAria' | translate">
-                                        <span aria-hidden="true">🔒</span>
-                                    </button>
-                                </ng-template>
+                                } @else {
+                                    <ng-container *ngTemplateOutlet="lockedButton; context: { $implicit: 'matchGrid.lockedAria' | translate }"></ng-container>
+                                }
                             </td>
                         </tr>
                         <ng-container *ngIf="!grouped">

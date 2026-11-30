@@ -1,15 +1,17 @@
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 
 export const DETAILS_LOCK_HOURS = 2;
 
 export interface DetailsAccessUser {
+  _id?: string;
   isAdmin?: boolean;
   entitlements?: {
     isPremium?: boolean;
     hasTrial?: boolean;
   };
 }
+export const forecastAudienceKey = (user?:DetailsAccessUser|null) =>
+  (user?._id??'guest')+'|'+(hasPrivilegedDetailsAccess(user)?'early':'standard');
 
 export interface ClientDetailsAccessDecision {
   locked: boolean;
@@ -18,19 +20,14 @@ export interface ClientDetailsAccessDecision {
     | 'privileged'
     | 'time-unlocked'
     | 'future-locked'
-    | 'unknown-time-day-ended'
     | 'unknown-time-locked'
-    | 'unknown-time-open'
     | 'invalid-start';
   unlocksAt: string | null;
 }
 
 /**
- * Client-side projection of the backend policy, used only for the grid icon
- * and direct-static development mode. API mode always asks the backend.
- *
- * The checked planned time takes precedence over the archive clock. A valid
- * schedule with no entry for this match permits details but never enables picks.
+ * Shared display policy for details and forecast cells. A date without a
+ * start time cannot open the two-hour window; the result can still open it.
  */
 export function evaluateClientDetailsAccess({
   isFinished,
@@ -57,28 +54,24 @@ export function evaluateClientDetailsAccess({
     return { locked: false, reason: 'privileged', unlocksAt: null };
   }
 
-  const hasPlannedStart = plannedStartChecked === true && !!plannedStartUtc;
+  const hasPlannedStart = plannedStartChecked === true && typeof plannedStartUtc === 'string'
+    && /T\d{2}:\d{2}/i.test(plannedStartUtc);
   const schedule = parseExpectedStart(hasPlannedStart ? plannedStartUtc : scheduledStart);
   if (!Number.isFinite(nowMs) || !schedule) {
     return { locked: true, reason: 'invalid-start', unlocksAt: null };
   }
-  if (plannedStartChecked && !hasPlannedStart && !schedule.hasKnownStartTime) {
-    return { locked: false, reason: 'unknown-time-open', unlocksAt: null };
+  if (!hasPlannedStart && !schedule.hasKnownStartTime) {
+    return { locked: true, reason: 'unknown-time-locked', unlocksAt: null };
   }
 
   const normalizedLockHours =
     Number.isFinite(lockHours) && lockHours >= 0 ? lockHours : DETAILS_LOCK_HOURS;
-  const hasKnownStartTime = hasPlannedStart || schedule.hasKnownStartTime;
-  const unlockMs = hasKnownStartTime
-    ? schedule.expectedStartMs - normalizedLockHours * MILLISECONDS_PER_HOUR
-    : schedule.unknownTimeUnlockMs;
+  const unlockMs = schedule.expectedStartMs - normalizedLockHours * MILLISECONDS_PER_HOUR;
   const locked = nowMs < unlockMs;
 
   return {
     locked,
-    reason: hasKnownStartTime
-      ? (locked ? 'future-locked' : 'time-unlocked')
-      : (locked ? 'unknown-time-locked' : 'unknown-time-day-ended'),
+    reason: locked ? 'future-locked' : 'time-unlocked',
     unlocksAt: new Date(unlockMs).toISOString(),
   };
 }
@@ -100,7 +93,6 @@ function isFinishedValue(value: unknown): boolean {
 function parseExpectedStart(value: unknown): {
   expectedStartMs: number;
   hasKnownStartTime: boolean;
-  unknownTimeUnlockMs: number;
 } | null {
   if (typeof value !== 'string' || !value.trim()) return null;
 
@@ -119,11 +111,9 @@ function parseExpectedStart(value: unknown): {
 
   if (!Number.isFinite(expectedStartMs)) return null;
 
-  const listedDayStartMs = Date.parse(`${datePart}T00:00:00.000Z`);
   return {
     expectedStartMs,
     hasKnownStartTime: !(isDateOnly || isMidnight),
-    unknownTimeUnlockMs: listedDayStartMs + MILLISECONDS_PER_DAY,
   };
 }
 

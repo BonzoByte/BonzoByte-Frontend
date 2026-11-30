@@ -136,6 +136,7 @@ export interface Surface {
 }
 
 export interface Match {
+  locked?: boolean;
   sourceTimePrecision?: 'minute' | 'second' | 'date' | 'unknown' | null;
   plannedStartUtc?: string | null;
   plannedStartKind?: 'not-before' | null;

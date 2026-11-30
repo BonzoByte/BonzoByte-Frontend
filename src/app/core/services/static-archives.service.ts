@@ -418,8 +418,9 @@ export class StaticArchivesService {
       )
     );
 
-    // In API mode the backend is authoritative for both access and cache policy.
-    if (this.mode === 'api') {
+    // ID-only links have no row context. The server must decide; for a loaded
+    // row, respect the same lock as the grid before requesting any details.
+    if (this.mode === 'api' && match?.locked !== true && (match?.isFinished == null || !match?.dateTime)) {
       return request$;
     }
 
@@ -432,11 +433,11 @@ export class StaticArchivesService {
       lockHours,
     });
 
-    if (access.locked) {
+    if (access.locked || match.locked === true) {
       return throwError(() => ({
         status: 'error',
         code: 'DETAILS_LOCKED',
-        reason: access.reason,
+        reason: access.locked ? access.reason : 'server-locked',
         expectedStartUtc:
           typeof match?.dateTime === 'string' ? match.dateTime : null,
         unlocksAt: access.unlocksAt,

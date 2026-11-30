@@ -27,11 +27,11 @@ import { StaticArchivesService } from '../../core/services/static-archives.servi
 import { AuthService } from 'src/app/core/services/auth.service';
 import { PredictionOverviewPreferenceService } from '../../core/services/prediction-overview-preference.service';
 import { QuickFilterPreferenceService, QuickFilterPreferences } from '../../core/services/quick-filter-preference.service';
-import { Subject, Subscription, Observable, forkJoin, of, takeUntil, timer } from 'rxjs';
+import { Subject, Subscription, Observable, forkJoin, of, takeUntil, timer, merge, EMPTY, skip } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, timeout } from 'rxjs/operators';
 import { ProvisionalScores, provisionalMatchResult, readProvisionalScores } from '../../core/helpers/provisional-match-result';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { evaluateClientDetailsAccess } from '../../core/helpers/match-details-access';
+import { evaluateClientDetailsAccess, forecastAudienceKey } from '../../core/helpers/match-details-access';
 import { compactPlayerGridLabel, playerGridFlagCode, playerGridLabel } from '../../core/helpers/player-grid-label';
 import { TimeZoneNoticePreferenceService } from '../../core/services/time-zone-notice-preference.service';
 import { HistoricalPlNoticePreferenceService } from '../../core/services/historical-pl-notice-preference.service';
@@ -778,7 +778,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
         // Watch identity, not just authChanged$: profile/entitlement updates must
         // not reload rows, and logout/account switches must clear private data now.
         if (this.favourites) this.auth.user$?.pipe(
-            map(user => user?._id ?? null), distinctUntilChanged(), takeUntil(this.destroy$)
+            map(forecastAudienceKey), distinctUntilChanged(), takeUntil(this.destroy$)
         ).subscribe(() => {
             if (this.viewMode !== 'favourites') return;
             this.clearFavouriteRows();
@@ -794,11 +794,12 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 this.syncGridDetailsFromRoute();
             }
         });
-        this.auth.authChanged$
-            .pipe(takeUntil(this.destroy$))
+        merge(this.auth.authChanged$,this.auth.user$?.pipe(map(forecastAudienceKey),distinctUntilChanged(),skip(1))??EMPTY)
+            .pipe(debounceTime(0),takeUntil(this.destroy$))
             .subscribe(() => {
                 // The identity subscription and service changes own personal rows.
                 if (this.viewMode === 'favourites') return;
+                this.closeDetailsModal();
                 if (this.viewMode === 'player' && this.playerMatchesTPId) {
                     this.loadPlayerMatches(this.playerMatchesTPId);
                     return;
@@ -2290,6 +2291,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
             // MODEL CONFIDENCE
             if (this.activeConfidence !== 'all') {
+                if (this.isDetailsLocked(m)) return false;
                 const prediction = this.getPrediction(m);
                 const minimum = Number(this.activeConfidence);
                 if (!prediction || prediction.confidence < minimum) return false;
@@ -2297,7 +2299,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
       // Value-only requires at least one side with edge >= MIN_EDGE.
             if (!this.probabilityFirst && this.valueFilter === 'valueOnly') {
-                if (!this.hasValueBet(m)) return false;
+                if (this.isDetailsLocked(m) || !this.hasValueBet(m)) return false;
             }
 
             return true;
@@ -3178,13 +3180,21 @@ export class MatchesComponent implements OnInit, OnDestroy {
         const today = dayAt(Date.now(), 'Europe/Zagreb');
         const inWindow = (day: string, anchor: string) => day >= shiftDay(anchor, -2) && day <= anchor;
         const days = [...fixtureDays.map(day=>({day,announced:true})),...new Set(sourceDays)].map(v=>typeof v==='string'?{day:v,announced:false}:v).filter(v=>inWindow(v.day,today));
-        if (!days.length) return;
+        if (!days.length && !this.daySourceMatches.some(m=>m.locked===true)) return;
         this.provisionalRequest = timer(0, 60000).pipe(
-            switchMap(() => {
+            switchMap((tick) => {
                 const current = dayAt(Date.now(), 'Europe/Zagreb');
                 const recent = days.filter(v => inWindow(v.day, current));
-                if (!recent.length || !this.hostElement.nativeElement.ownerDocument || this.viewMode !== 'daily') return of([]);
+                if (!this.hostElement.nativeElement.ownerDocument || this.viewMode !== 'daily') return of([]);
                 if (document.hidden) return of(null);
+                // Re-fetch the classified payload as the window opens. Never
+                // reveal an old member payload or invent values locally.
+                if (tick > 0 && this.daySourceMatches.some(m => m.locked === true && (!this.locallyLocked(m) ||
+                    (tick % 5 === 0 && this.currentDateISO>=current && this.currentDateISO<=shiftDay(current,1) && !m.plannedStartUtc)))) {
+                    this.loadMatchesForDate(this.currentDate);
+                    return of(null);
+                }
+                if (!recent.length) return of([]);
                 return forkJoin(recent.map(({day,announced}) => {
                     const key = day.replaceAll('-', '');
                     return http.get<unknown>(`/api/provisional-results/${key}${announced?'?roster=announced':''}`).pipe(timeout(4000),
@@ -3283,13 +3293,14 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
     getPredictionCount(): number {
         return this.filteredMatches.reduce(
-            (count, match) => count + (this.getPrediction(match) ? 1 : 0),
+            (count, match) => count + (!this.isDetailsLocked(match) && this.getPrediction(match) ? 1 : 0),
             0
         );
     }
 
     getConfidenceCount(minimum: number): number {
         return this.filteredMatches.reduce((count, match) => {
+            if (this.isDetailsLocked(match)) return count;
             const prediction = this.getPrediction(match);
             return count + (prediction && prediction.confidence >= minimum ? 1 : 0);
         }, 0);
@@ -4038,8 +4049,11 @@ export class MatchesComponent implements OnInit, OnDestroy {
     }
 
     isDetailsLocked(m: Match): boolean {
-        if (!m) return true;
+        if (!m || m.locked === true) return true;
+        return this.locallyLocked(m);
+    }
 
+    private locallyLocked(m: Match): boolean {
         return evaluateClientDetailsAccess({
             isFinished: (m as any)?.isFinished ?? (m as any)?.l03,
             user: this.auth.getUser(),
