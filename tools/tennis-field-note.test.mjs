@@ -6,6 +6,7 @@ import {createBetaProxy} from '../server/beta-proxy.mjs';
 import {sasaPath} from '../server/archive-sasa.mjs';
 import {ancicPath,ancicTitle} from '../server/archive-ancic.mjs';
 import {ferreroPath,ferreroTitle} from '../server/archive-ferrero.mjs';
+import {goranPath,goranTitle} from '../server/archive-goran.mjs';
 import {searchPages} from '../server/public-search-pages.mjs';
 const origin='https://bonzobyte.com';
 const go=(path,mode='public',method='GET')=>createBetaProxy({settings:{APP_STAGE:'beta',BETA_PUBLIC_ORIGIN:origin,BETA_BACKEND_ORIGIN:'https://backend.invalid',SITE_ACCESS_MODE:mode},next,rewrite})(new Request(origin+path,{method}));
@@ -18,7 +19,7 @@ test('the homepage, article and daily desk are indexable; no client execution ne
  assert.equal(noindex.test('/tennis-today'),false);assert.equal(noindex.test('/tennis-today-any'),true);
  assert.equal((await go('/tennis-today/')).headers.get('location'),'/tennis-today');assert.equal((await go('/tennis-today','invited')).status,303);
  assert.equal(noindex.test('/'),false);
- for(const p of [...searchPages.keys(),sasaPath,ancicPath,ferreroPath]) assert.equal(noindex.test(p),false,p);
+ for(const p of [...searchPages.keys(),sasaPath,ancicPath,ferreroPath,goranPath]) assert.equal(noindex.test(p),false,p);
  for(const p of ['/index.html','/matches/id/9999','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note','/players-extra','/competition/profiles/111','/search-entries/matches.html']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
  assert.equal((await go('/tennis-stats/')).headers.get('location'),'/tennis-stats');
  assert.equal(await (await go('/tennis-stats','public','HEAD')).text(),'');
@@ -39,7 +40,7 @@ test('robots advertises the sitemap containing canonical public browsing and edi
  assert.ok((await (await go('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(await (await go('/robots.txt','invited')).text(),/Sitemap/);
  const r=await go('/sitemap.xml');assert.match(r.headers.get('content-type'),/xml/);
- assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,...searchPages.keys()].map(p=>origin+p));
+ assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
 test('both homepages link the public Croatian Ančić story with the historical ranking and its limits',async()=>{
@@ -56,4 +57,13 @@ test('guests can read the entire end-of-day Ferrero ranking and the small-sample
  const actual=[...h.matchAll(/<tr><td>(\d+)\.<\/td><th scope="row">([^<]+)<\/th><td>([\d,]+)<\/td><td>(\d+)<\/td><\/tr>/g)].map(m=>m.slice(1).join('|'));
  assert.deepEqual(actual,['1|Juan Carlos Ferrero|37,16|146','2|Lee Chang-hoon|36,74|5','3|Kim Young-jun|36,66|7','4|Carlos Moyá|36,02|277','5|Gustavo Kuerten|35,79|182','6|Guillermo Coria|35,69|139','7|Chung Hee-seok|35,46|6','8|Andy Roddick|35,22|47','9|Michael Kosta|35,06|3','10|Gastón Gaudio|34,84|201']);
  assert.equal((await go(ferreroPath+'/')).headers.get('location'),ferreroPath);assert.equal(await (await go(ferreroPath,'public','HEAD')).text(),'');assert.equal((await go(ferreroPath,'invited')).status,303);
+});
+test('the fourth story distinguishes the verified grass snapshots from the unrated final',async()=>{
+ for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+goranPath+'" hreflang="hr" lang="hr">'+goranTitle+'</a>'));
+ const r=await go(goranPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
+ const h=await r.text();assert.doesNotMatch(h,/<script/i);
+ for(const s of ['lang="hr"','rel="canonical" href="'+origin+goranPath+'"','24. lipnja 2001.','9. srpnja 2001.','6:3, 3:6, 6:3, 2:6, 9:7','finale nije promijenilo TS','52 tjedna'])assert.ok(h.includes(s),s);
+ const ranks=[...h.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map(t=>[...t[1].matchAll(/<tr><td>(\d+)\.<\/td><th scope="row">([^<]+)<\/th><td>([\d,]+)<\/td><\/tr>/g)].map(m=>m.slice(1).join('|')));
+ assert.deepEqual(ranks,[['1|Pete Sampras|39,32','2|Lleyton Hewitt|37,24','3|Mark Philippoussis|34,80','4|Todd Martin|34,73','5|Taylor Dent|34,72','6|Goran Ivanišević|34,67'],['1|Pete Sampras|38,87','2|Lleyton Hewitt|37,08','3|Goran Ivanišević|35,16']]);
+ assert.equal((await go(goranPath+'/')).headers.get('location'),goranPath);assert.equal(await (await go(goranPath,'public','HEAD')).text(),'');assert.equal((await go(goranPath,'invited')).status,303);
 });

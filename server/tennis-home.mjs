@@ -1,6 +1,7 @@
 import { sasaPath } from './archive-sasa.mjs';
 import { ancicPath, ancicTitle } from './archive-ancic.mjs';
 import { ferreroPath, ferreroTitle } from './archive-ferrero.mjs';
+import { goranPath, goranTitle } from './archive-goran.mjs';
 // Both the links and the reading guide work without booting the application.
 const copy = {
     en: {
@@ -20,6 +21,7 @@ const copy = {
         players: 'Explore the player archive',
         ancicIntro: 'Was Wimbledon 2004 Mario Ančić’s peak on grass? Our rankings take the story back to Surbiton.',
         ferreroIntro: 'Who was closest to Juan Carlos Ferrero on clay when he won Roland Garros in 2003? The second name on our list takes us far from Paris.',
+        goranIntro: 'Goran Ivanišević needed a wild card for Wimbledon 2001. Who was ahead of him on grass before the first round, and who was still ahead after he beat Pat Rafter?',
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -39,6 +41,7 @@ const copy = {
         players: 'Istraži arhivu igrača',
         ancicIntro: 'Je li polufinale Wimbledona 2004. bilo i Ančićev vrhunac na našoj travnatoj ljestvici? Trag počinje u Surbitonu.',
         ferreroIntro: 'Tko je bio najbliži Ferreru na zemlji kad je osvojio Roland Garros 2003.? Drugo ime na našoj ljestvici vodi daleko od Pariza.',
+        goranIntro: 'Wimbledon 2001.: tko je na travi bio ispred Gorana Ivaniševića uoči prvog kola, a tko nakon finala s Patom Rafterom?',
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };
@@ -93,6 +96,8 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <p>${c.ancicIntro}</p>
 <a href="${ferreroPath}" hreflang="hr" lang="hr">${ferreroTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
 <p>${c.ferreroIntro}</p>
+<a href="${goranPath}" hreflang="hr" lang="hr">${goranTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
+<p>${c.goranIntro}</p>
 <a href="/players">${c.players}</a>
 </section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;

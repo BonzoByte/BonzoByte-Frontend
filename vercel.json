@@ -62,7 +62,7 @@
       { "key": "Referrer-Policy", "value": "same-origin" }
     ]
   }, {
-    "source": "/((?!(?:tennis-stats|tennis-today|price-iz-arhive/(?:kad-je-bilo-2-2-igrao-je-sasa|mario-ancic-na-travi|juan-carlos-ferrero-roland-garros-2003)|matches|players|players/compare|tournaments|analytics|model-insights|simulation|community|popular|competition|tennis-break|fantasy|privacy-policy|matches/id/1937042)$).+)",
+    "source": "/((?!(?:tennis-stats|tennis-today|price-iz-arhive/(?:kad-je-bilo-2-2-igrao-je-sasa|mario-ancic-na-travi|juan-carlos-ferrero-roland-garros-2003|goran-ivanisevic-wimbledon-2001)|matches|players|players/compare|tournaments|analytics|model-insights|simulation|community|popular|competition|tennis-break|fantasy|privacy-policy|matches/id/1937042)$).+)",
     "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }]
   }],
   "rewrites": [
