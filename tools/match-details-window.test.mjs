@@ -1,37 +1,47 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { evaluateClientDetailsAccess } from '../src/app/core/helpers/match-details-access.ts';
-
-test('grid uses the verified schedule and a two-hour window', () => {
-    const details = { isFinished: false, scheduledStart: '2026-11-22T00:00:00.002',
-        plannedStartChecked: true, plannedStartUtc: '2026-11-22T14:30:00.000Z' };
-    for (const [now, locked] of [['12:29:59', true], ['12:30:00', false], ['13:12:00', false]]) {
-        assert.equal(evaluateClientDetailsAccess({ ...details, nowMs: Date.parse(`2026-11-22T${now}Z`) }).locked, locked);
+import {test} from 'node:test';
+import {build} from 'esbuild';
+// Bundle the same TS helpers Angular uses (including its extensionless imports).
+const {outputFiles}=await build({entryPoints:['src/app/core/helpers/match-details-access.ts'],platform:'node',bundle:true,format:'esm',write:false});
+const {evaluateMatchAccess:access}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const unknown={dateTime:'2026-11-28T00:00:00.002',sourceTimePrecision:'date',isFinished:false};
+const check=(row,zone,iso,user=null)=>access(row,user,zone,Date.parse(iso));
+test('date without a clock: open at local midnight, no invented match result or start',()=>{
+  for(const user of [null,{entitlements:{hasTrial:false,isPremium:false}}]){
+    for(const dateTime of ['2026-11-28','2026-11-28T00:00:00.002']){
+      const row={...unknown,dateTime};
+      assert.equal(check(row,'Europe/Zagreb','2026-11-28T22:59:59.999Z',user).locked,true);
+      assert.equal(check(row,'Europe/Zagreb','2026-11-28T23:00:00Z',user).reason,'archive');
+      assert.equal(check(row,'America/New_York','2026-11-28T23:00:00Z',user).locked,true);
+      assert.equal(check(row,'Asia/Tokyo','2026-11-28T15:00:00Z',user).reason,'archive');
+      assert.equal(check(row,'Europe/Zagreb','2026-11-27T12:00:00Z',user).locked,true);
     }
-    const withoutTime = { ...details, plannedStartUtc: null, nowMs: Date.parse('2026-11-22T12:00:00Z') };
-    assert.equal(evaluateClientDetailsAccess(withoutTime).locked, true);
-    assert.equal(evaluateClientDetailsAccess({ ...withoutTime, plannedStartChecked: false }).locked, true);
-    assert.equal(evaluateClientDetailsAccess({ ...withoutTime, scheduledStart: '2026-11-22T19:00:00Z' }).locked, true);
+  }
 });
-
-test('undated time does not become public at midnight or after the listed day', () => {
-    for (const scheduledStart of ['2026-11-22', '2026-11-22T00:00:00.002']) {
-        for (const user of [null, { entitlements: { isPremium: false, hasTrial: false } }]) {
-            for (const plannedStartChecked of [true, false]) {
-                const row = { scheduledStart, plannedStartChecked, isFinished: false, user, nowMs: Date.parse('2026-11-24T05:00:00Z') };
-                assert.deepEqual(evaluateClientDetailsAccess(row), {locked:true,reason:'unknown-time-locked',unlocksAt:null});
-                assert.equal(evaluateClientDetailsAccess({...row,isFinished:1}).locked,false);
-                assert.equal(evaluateClientDetailsAccess({...row,plannedStartUtc:'2026-11-22'}).locked,true);
-            }
-        }
-    }
+test('23- and 25-hour days end at civil midnight, not after 24 elapsed hours',()=>{
+  for(const [dateTime,until] of [['2026-03-29','2026-03-29T22:00:00Z'],['2026-10-25','2026-10-25T23:00:00Z']]){
+    const row={...unknown,dateTime}, t=Date.parse(until);
+    assert.equal(access(row,null,'Europe/Zagreb',t-1).locked,true);
+    assert.equal(access(row,null,'Europe/Zagreb',t).locked,false);
+  }
 });
-
-test('active entitlements open forecasts regardless of the time; confirmed midnight is a real time', () => {
-    const row = {isFinished:false,scheduledStart:'2026-11-22',plannedStartChecked:true,nowMs:Date.parse('2026-11-21T22:00:00Z')};
-    for (const user of [{isAdmin:true}, {entitlements:{isPremium:true}}, {entitlements:{hasTrial:true}}]) {
-        assert.equal(evaluateClientDetailsAccess({...row,user}).reason,'privileged');
-    }
-    assert.equal(evaluateClientDetailsAccess({...row,plannedStartUtc:'2026-11-22T00:00:00Z'}).reason,'time-unlocked');
-    assert.equal(evaluateClientDetailsAccess({...row,scheduledStart:'2026-02-30'}).locked,true);
+test('timed match: two-hour boundary across midnight; verified reschedule overrides stale archive date',()=>{
+  const row={...unknown,plannedStartChecked:true,plannedStartUtc:'2026-12-01T00:30:00.000Z'};
+  for(const zone of ['Europe/Zagreb','Asia/Tokyo','America/New_York']){
+    assert.equal(check(row,zone,'2026-11-30T22:29:59.999Z').locked,true);
+    assert.equal(check(row,zone,'2026-11-30T22:30:00Z').locked,false);
+  }
+  const wall={dateTime:'2026-12-01T16:00:00',sourceTimePrecision:'minute'};
+  assert.equal(check(wall,'Asia/Tokyo','2026-12-01T12:59:59Z').locked,true);
+  assert.equal(check(wall,'Asia/Tokyo','2026-12-01T13:00:00Z').locked,false);
+});
+test('completed, member and server decisions; synthetic midnight does not grant access',()=>{
+  const today='2026-11-28T05:00:00Z', zone='Europe/Zagreb';
+  assert.equal(check({...unknown,isFinished:true},zone,today).reason,'finished');
+  for(const user of [{isAdmin:true},{entitlements:{isPremium:true}},{entitlements:{hasTrial:true}}])
+    assert.equal(check(unknown,zone,today,user).reason,'privileged');
+  assert.equal(check({...unknown,sourceTimePrecision:null,dateTime:'2026-11-28T00:00:00.002Z'},zone,today).locked,true);
+  assert.equal(check({...unknown,dateTime:'2026-02-30'},zone,today).locked,true);
+  assert.equal(check({...unknown,locked:true},zone,'2026-12-01T00:00:00Z').reason,'server-locked');
+  assert.equal(check({...unknown,plannedStartUtc:'2026-11-28T00:00:00Z',plannedStartChecked:true},zone,'2026-11-27T22:00:00Z').locked,false);
 });

@@ -21,7 +21,7 @@ import {
 } from '../models/prediction-simulation.model';
 import {
   DETAILS_LOCK_HOURS,
-  evaluateClientDetailsAccess,
+  evaluateMatchAccess,
   normalizeDetailsHttpError,
 } from '../helpers/match-details-access';
 import { formatDecimal } from '../helpers/localized-number';
@@ -410,6 +410,7 @@ export class StaticArchivesService {
 
   getDetailsGuarded(
     match: Partial<Match> & Pick<Match, 'matchTPId'>,
+    zone: string,
     lockHours = DETAILS_LOCK_HOURS
   ): Observable<MatchDetailsRaw> {
     const request$ = this.getDetails(match.matchTPId).pipe(
@@ -424,14 +425,7 @@ export class StaticArchivesService {
       return request$;
     }
 
-    const access = evaluateClientDetailsAccess({
-      isFinished: match?.isFinished,
-      user: this.auth.getUser(),
-      scheduledStart: match?.dateTime,
-      plannedStartUtc: match?.plannedStartUtc,
-      plannedStartChecked: match?.plannedStartChecked,
-      lockHours,
-    });
+    const access = evaluateMatchAccess(match, this.auth.getUser(), zone, Date.now(), lockHours);
 
     if (access.locked || match.locked === true) {
       return throwError(() => ({

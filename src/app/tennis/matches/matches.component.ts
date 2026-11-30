@@ -31,7 +31,7 @@ import { Subject, Subscription, Observable, forkJoin, of, takeUntil, timer, merg
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, timeout } from 'rxjs/operators';
 import { ProvisionalScores, provisionalMatchResult, readProvisionalScores } from '../../core/helpers/provisional-match-result';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { evaluateClientDetailsAccess, forecastAudienceKey } from '../../core/helpers/match-details-access';
+import { evaluateMatchAccess, forecastAudienceKey, localAccessDay } from '../../core/helpers/match-details-access';
 import { compactPlayerGridLabel, playerGridFlagCode, playerGridLabel } from '../../core/helpers/player-grid-label';
 import { TimeZoneNoticePreferenceService } from '../../core/services/time-zone-notice-preference.service';
 import { HistoricalPlNoticePreferenceService } from '../../core/services/historical-pl-notice-preference.service';
@@ -393,6 +393,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
     deskTargetMissing = false;
     private dailyRequest?: Subscription;
     private provisionalRequest?: Subscription;
+    private dayBoundaryRefresh?: Subscription;
     private provisionalScores: ProvisionalScores = new Map();
     private dailyLoadingTimer?: number;
     unresolvedTimeCount = 0;
@@ -739,9 +740,11 @@ export class MatchesComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit(): void {
+        this.scheduleDayBoundaryRefresh();
         this.releaseReadRecovery = this.recovery?.register(this, () => this.retryCurrentRead());
         this.regional.changes.pipe(takeUntil(this.destroy$)).subscribe(() => this.syncDateStringsFromCurrentDate());
         this.regional.timeZoneChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
+            this.scheduleDayBoundaryRefresh();
             if (this.viewMode === 'daily' && this.sourceAvailableDates.length) {
                 this.projectAvailableDays();
                 this.loadMatchesForDate(this.currentDate);
@@ -878,6 +881,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
 
     ngOnDestroy(): void {
+        this.dayBoundaryRefresh?.unsubscribe();
         this.releaseReadRecovery?.();
         this.rememberBrowse();
         this.infoRequest?.unsubscribe();
@@ -4048,19 +4052,23 @@ export class MatchesComponent implements OnInit, OnDestroy {
         return this.getBetSide(match).side != null;
     }
 
-    isDetailsLocked(m: Match): boolean {
-        if (!m || m.locked === true) return true;
-        return this.locallyLocked(m);
+    private scheduleDayBoundaryRefresh(): void {
+        this.dayBoundaryRefresh?.unsubscribe();
+        const now = Date.now();
+        const end = localAccessDay(this.regional.timeZone(), now).endExclusive;
+        this.dayBoundaryRefresh = timer(Math.max(1,end-now)).subscribe(() => {
+            this.applyActiveFiltersToCurrentDay();
+            this.scheduleDayBoundaryRefresh();
+        });
     }
 
+    rowAccess(m: Match) { return evaluateMatchAccess(m,this.auth.getUser(),this.regional.timeZone()); }
+    isDetailsLocked(m: Match): boolean { return !m || this.rowAccess(m).locked; }
+
     private locallyLocked(m: Match): boolean {
-        return evaluateClientDetailsAccess({
-            isFinished: (m as any)?.isFinished ?? (m as any)?.l03,
-            user: this.auth.getUser(),
-            scheduledStart: m.dateTime,
-            plannedStartUtc: m.plannedStartUtc,
-            plannedStartChecked: m.plannedStartChecked,
-        }).locked;
+        // Re-fetch a server-denied row once the local window would permit it;
+        // rendering itself always honours the server's denial.
+        return this.rowAccess({...m,locked:false}).locked;
     }
 
     get tournamentHeaderStrengthStars(): number {

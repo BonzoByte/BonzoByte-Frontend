@@ -30,7 +30,7 @@ import { ArchiveCoverageComponent } from '@app/shared/ui/archive-coverage/archiv
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../../core/helpers/model-odds';
 import { FormsModule } from '@angular/forms';
 import { StaticArchivesService } from '../../../core/services/static-archives.service';
-import { Observable, of } from 'rxjs';
+import { Observable, of, timer } from 'rxjs';
 import { map, switchMap, catchError } from 'rxjs/operators';
 import { Match, MatchDetailsNeuralNetworkDTO } from 'src/app/core/models/tennis.model';
 import { ChangeDetectorRef } from '@angular/core';
@@ -46,7 +46,7 @@ import { sourceCalendarDate } from '../../../core/i18n/regional-format';
 import { playsTranslationKey } from '../../../core/helpers/plays-translation';
 import { DiscussionThreadComponent } from '../../../discussions/discussion-thread.component';
 import { CopyMatchLinkComponent } from '../../../shared/ui/copy-match-link/copy-match-link.component';
-import { evaluateClientDetailsAccess } from '../../../core/helpers/match-details-access';
+import { evaluateMatchAccess, localAccessDay } from '../../../core/helpers/match-details-access';
 import { environment } from '@env/environment';
 import { localUiPreviewAllowed as popularPreviewAllowed } from '../../../core/helpers/local-ui-preview';
 import { DetailTabMemoryService, MATCH_DETAIL_TABS, PUBLIC_MATCH_DETAIL_TABS } from '../../../core/services/detail-tab-memory.service';
@@ -641,6 +641,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     private detailsSub?: Subscription;
+    private accessRefresh?: Subscription;
     private cancelDetailWatch?: () => void;
     private destroyed = false;
     private tabScope = 0;
@@ -804,6 +805,9 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
     ngOnInit(): void {
         this.regionalSub = this.regional.changes.subscribe(() => this.refreshLocalizedView());
+        this.regionalSub.add(this.regional.timeZoneChanges?.subscribe(() => {
+            if (this.isOpen && this.match?.matchTPId && !this.isPreview) this.load();
+        }));
         let lastAccessKey: string | undefined;
         this.authSub = this.auth.user$.subscribe(user => {
             const key = JSON.stringify([user?._id ?? '', !!user?.isAdmin,
@@ -825,6 +829,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
             this.load();
         } else {
             this.stopDetailWatch();
+            this.accessRefresh?.unsubscribe();
             this.cancelTsHistory(true);
             this.detailsSub?.unsubscribe();
             this.detailsSub = undefined;
@@ -833,6 +838,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
     ngOnDestroy(): void {
         this.destroyed = true;
+        this.accessRefresh?.unsubscribe();
         this.cancelTsHistory(true);
         this.stopDetailWatch();
         this.detailsSub?.unsubscribe();
@@ -845,6 +851,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     // =================================================================================================
 
     close(): void {
+        this.accessRefresh?.unsubscribe();
         this.stopDetailWatch();
         this.cancelTsHistory(true);
         console.log('[DETAILS] close emit');
@@ -922,6 +929,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     load(): void {
+        this.accessRefresh?.unsubscribe();
         this.stopDetailWatch();
         this.cancelTsHistory(true);
         this.detailsSub?.unsubscribe();
@@ -930,6 +938,16 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         const match = this.match;
         const matchId = match?.matchTPId;
         if (this.destroyed || !this.isOpen || !matchId) return;
+
+        if (!this.isPreview && match.dateTime && !match.locked) {
+            const now = Date.now(), zone = this.regional.timeZone();
+            const access = evaluateMatchAccess(match,this.auth.getUser(),zone,now);
+            if (access.locked && (access.unlocksAt || access.reason === 'unknown-time-locked')) {
+                const midnight = localAccessDay(zone,now).endExclusive;
+                const next = access.unlocksAt ? Math.min(midnight,Date.parse(access.unlocksAt)) : midnight;
+                this.accessRefresh = timer(Math.max(1,next-now)).subscribe(() => this.load());
+            }
+        }
 
         this.tabScope = this.tabMemory?.scopeVersion ?? 0;
         this.scheduleOnly = false;
@@ -963,7 +981,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         this.cdr.markForCheck();
 
         // fetch
-        this.detailsSub = (this.isPreview ? of(this.previewDetails!) : this.staticArchives.getDetailsGuarded(match)).subscribe({
+        this.detailsSub = (this.isPreview ? of(this.previewDetails!) : this.staticArchives.getDetailsGuarded(match, this.regional.timeZone())).subscribe({
             next: (details) => {
                 if (this.destroyed || !this.isOpen || this.match?.matchTPId !== matchId) return;
                 this.stopDetailWatch();
@@ -1001,8 +1019,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 console.log('[DETAILS ERROR PAYLOAD]', { err, payload });
                 if (err?.status === 404 || payload?.code === 'ARCHIVE_NOT_FOUND') {
                     // Only public grid fields, and only when the grid's two-hour rule permits viewing.
-                    const access=evaluateClientDetailsAccess({isFinished:match.isFinished,user:this.auth.getUser(),
-                        scheduledStart:match.dateTime,plannedStartUtc:match.plannedStartUtc,plannedStartChecked:match.plannedStartChecked});
+                    const access=evaluateMatchAccess(match, this.auth.getUser(), this.regional.timeZone());
                     if(match.player1Name && match.player2Name && match.dateTime){
                         if(access.locked){
                             this.isLocked=true;this.error='matchDetails.locked';

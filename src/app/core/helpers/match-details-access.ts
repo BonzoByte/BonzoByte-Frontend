@@ -1,3 +1,7 @@
+import { dayAt, planArchiveDay, type ArchiveDayWindow, type SourceTimePrecision } from '../i18n/archive-day-window';
+import { matchDisplayTime, offsetInstant } from '../i18n/display-time';
+import { sourceCalendarDate } from '../i18n/regional-format';
+
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
 export const DETAILS_LOCK_HOURS = 2;
@@ -15,65 +19,43 @@ export const forecastAudienceKey = (user?:DetailsAccessUser|null) =>
 
 export interface ClientDetailsAccessDecision {
   locked: boolean;
-  reason:
-    | 'finished'
-    | 'privileged'
-    | 'time-unlocked'
-    | 'future-locked'
-    | 'unknown-time-locked'
-    | 'invalid-start';
+  reason: 'finished' | 'privileged' | 'archive' | 'time-unlocked' | 'future-locked' |
+    'unknown-time-locked' | 'invalid-start' | 'server-locked';
   unlocksAt: string | null;
 }
 
-/**
- * Shared display policy for details and forecast cells. A date without a
- * start time cannot open the two-hour window; the result can still open it.
- */
-export function evaluateClientDetailsAccess({
-  isFinished,
-  user,
-  scheduledStart,
-  plannedStartUtc,
-  plannedStartChecked,
-  nowMs = Date.now(),
-  lockHours = DETAILS_LOCK_HOURS,
-}: {
-  isFinished: unknown;
-  user?: DetailsAccessUser | null;
-  scheduledStart: unknown;
-  plannedStartUtc?: string | null;
-  plannedStartChecked?: boolean;
-  nowMs?: number;
-  lockHours?: number;
-}): ClientDetailsAccessDecision {
-  if (isFinishedValue(isFinished)) {
-    return { locked: false, reason: 'finished', unlocksAt: null };
-  }
+let cachedDay: ArchiveDayWindow | undefined;
+export function localAccessDay(zone: string, now: number): ArchiveDayWindow {
+  if (!cachedDay || cachedDay.userZone !== zone || now < cachedDay.startInclusive || now >= cachedDay.endExclusive)
+    cachedDay = planArchiveDay(dayAt(now, zone), zone);
+  return cachedDay;
+}
 
-  if (hasPrivilegedDetailsAccess(user)) {
-    return { locked: false, reason: 'privileged', unlocksAt: null };
-  }
-
-  const hasPlannedStart = plannedStartChecked === true && typeof plannedStartUtc === 'string'
-    && /T\d{2}:\d{2}/i.test(plannedStartUtc);
-  const schedule = parseExpectedStart(hasPlannedStart ? plannedStartUtc : scheduledStart);
-  if (!Number.isFinite(nowMs) || !schedule) {
-    return { locked: true, reason: 'invalid-start', unlocksAt: null };
-  }
-  if (!hasPlannedStart && !schedule.hasKnownStartTime) {
-    return { locked: true, reason: 'unknown-time-locked', unlocksAt: null };
-  }
-
-  const normalizedLockHours =
-    Number.isFinite(lockHours) && lockHours >= 0 ? lockHours : DETAILS_LOCK_HOURS;
-  const unlockMs = schedule.expectedStartMs - normalizedLockHours * MILLISECONDS_PER_HOUR;
-  const locked = nowMs < unlockMs;
-
-  return {
-    locked,
-    reason: locked ? 'future-locked' : 'time-unlocked',
-    unlocksAt: new Date(unlockMs).toISOString(),
-  };
+/** Use the match itself, never the calendar page used to reach it. An unconfirmed
+ * midnight is a date label, not an instant to convert into another time zone. */
+export function evaluateMatchAccess(
+  match: {dateTime?: string | null; sourceTimePrecision?: SourceTimePrecision | null;
+    isFinished?: unknown; l03?: unknown; locked?: boolean; plannedStartChecked?: boolean; plannedStartUtc?: string | null},
+  user: DetailsAccessUser | null | undefined, zone: string, now = Date.now(), lockHours = DETAILS_LOCK_HOURS
+): ClientDetailsAccessDecision {
+  const open = (reason: ClientDetailsAccessDecision['reason']): ClientDetailsAccessDecision =>
+    ({locked:false,reason,unlocksAt:null});
+  if (!match.locked && isFinishedValue(match.isFinished ?? match.l03)) return open('finished');
+  if (!match.locked && hasPrivilegedDetailsAccess(user)) return open('privileged');
+  const window = localAccessDay(zone, now);
+  const raw = match.dateTime ?? '';
+  const planned = match.plannedStartChecked && match.plannedStartUtc ? offsetInstant(match.plannedStartUtc) : null;
+  const syntheticMidnight = match.sourceTimePrecision == null && /T00:00(?::00(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/i.test(raw);
+  const instant = planned ?? (syntheticMidnight ? null : matchDisplayTime(raw, match.sourceTimePrecision).instant);
+  const day = sourceCalendarDate(raw);
+  const past = instant !== null ? instant < window.startInclusive : !!day && day < window.userDay;
+  const closed = (reason: ClientDetailsAccessDecision['reason'], unlocksAt: string|null = null): ClientDetailsAccessDecision =>
+    ({locked:true,reason,unlocksAt});
+  if (match.locked) return closed('server-locked');
+  if (past) return open('archive');
+  if (instant === null) return closed(day ? 'unknown-time-locked' : 'invalid-start');
+  const unlock = instant - (Number.isFinite(lockHours) && lockHours >= 0 ? lockHours : DETAILS_LOCK_HOURS) * MILLISECONDS_PER_HOUR;
+  return now < unlock ? closed('future-locked', new Date(unlock).toISOString()) : open('time-unlocked');
 }
 
 export function hasPrivilegedDetailsAccess(
@@ -90,41 +72,6 @@ function isFinishedValue(value: unknown): boolean {
   return value === true || value === 1 || value === '1' || value === 'true';
 }
 
-function parseExpectedStart(value: unknown): {
-  expectedStartMs: number;
-  hasKnownStartTime: boolean;
-} | null {
-  if (typeof value !== 'string' || !value.trim()) return null;
-
-  const raw = value.trim();
-  const datePart = raw.match(/^(\d{4}-\d{2}-\d{2})/)?.[1];
-  if (!datePart || !isValidIsoDatePart(datePart)) return null;
-
-  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
-  // The ingestion pipeline adds synthetic milliseconds (.001, .002, ...)
-  // to otherwise identical midnight fallbacks so their ordering is stable.
-  // Those values still mean "source time unknown".
-  const isMidnight = /T00:00(?::00(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/i.test(raw);
-  const normalized =
-    hasExplicitTimezone(raw) || isDateOnly ? raw : `${raw}Z`;
-  const expectedStartMs = Date.parse(normalized);
-
-  if (!Number.isFinite(expectedStartMs)) return null;
-
-  return {
-    expectedStartMs,
-    hasKnownStartTime: !(isDateOnly || isMidnight),
-  };
-}
-
-function hasExplicitTimezone(value: string): boolean {
-  return /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
-}
-
-function isValidIsoDatePart(value: string): boolean {
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
 
 export function normalizeDetailsHttpError(error: unknown): unknown {
   const payload =
