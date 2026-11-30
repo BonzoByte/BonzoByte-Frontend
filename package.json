@@ -11,7 +11,7 @@
     "start:archives": "node tools/local-archive-server.mjs",
     "start:local": "node tools/start-local.mjs",
     "build": "ng build --configuration production && node tools/stamp-app-release.mjs dist/frontend/browser",
-    "build:beta": "ng build --configuration beta && node tools/stamp-app-release.mjs dist/frontend/browser",
+    "build:beta": "ng build --configuration beta && node tools/stamp-app-release.mjs dist/frontend/browser && node tools/build-public-search-entries.mjs",
     "test:app-update": "node --test tools/stamp-app-release.test.mjs",
     "test:beta": "node --test tools/beta-proxy.test.mjs",
     "test:ads-launch": "node tools/check-ad-launch-safety.mjs",

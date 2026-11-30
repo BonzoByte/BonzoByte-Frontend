@@ -7,6 +7,7 @@ import { tennisFieldNote } from './tennis-field-note.mjs';
 import { sasaPath, sasaStory } from './archive-sasa.mjs';
 import { homeLanguage, tennisHome } from './tennis-home.mjs';
 import { createTennisToday } from './tennis-today-feed.mjs';
+import { searchPages, searchEntry, trackingOnly } from './public-search-pages.mjs';
 
 const privateHeaders = { 'X-Robots-Tag': 'noindex, nofollow, noarchive',
     'Cache-Control': 'private, no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store',
@@ -70,7 +71,7 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
                 if (pathname.endsWith('/')) return new Response(null, {status:308,headers:{...privateHeaders,Location:pathname.slice(0,-1)+url.search}});
                 if (pathname === '/tennis-today') return tennisToday({request,backend,fetcher,headers:privateHeaders});
                 const isArticle = pathname !== '/sitemap.xml';
-                const body = pathname === sasaPath ? sasaStory : isArticle ? tennisFieldNote : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bonzobyte.com/</loc></url><url><loc>https://bonzobyte.com/tennis-stats</loc></url><url><loc>https://bonzobyte.com/tennis-today</loc></url><url><loc>https://bonzobyte.com'+sasaPath+'</loc></url></urlset>';
+                const body = pathname === sasaPath ? sasaStory : isArticle ? tennisFieldNote : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/tennis-stats','/tennis-today',sasaPath,...searchPages.keys()].map(p=>'<url><loc>https://bonzobyte.com'+p+'</loc></url>').join('')+'</urlset>';
                 return new Response(request.method === 'HEAD' ? null : body, {headers:{
                     ...privateHeaders,'X-Robots-Tag':isArticle ? 'index, follow' : privateHeaders['X-Robots-Tag'],
                     'Content-Type':isArticle?'text/html; charset=utf-8':'application/xml; charset=utf-8',
@@ -87,6 +88,8 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
             if (provisionalDay) return provisionalResponse();
             if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads'
                 || pathname.startsWith('/uploads/') || pathname.startsWith('/static/')) return forward();
+            if (['GET','HEAD'].includes(request.method) && searchPages.has(pathname) && trackingOnly(url.searchParams))
+                return rewrite(new URL(searchEntry(pathname),publicOrigin),{headers:{...privateHeaders,'X-Robots-Tag':'index, follow'}});
             return next({ headers: privateHeaders });
         }
         if (['/beta', '/beta/request', '/beta/verify', '/beta/logout'].includes(pathname)) {

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { next, rewrite } from '@vercel/functions';
 import { createBetaProxy } from '../server/beta-proxy.mjs';
+import { searchPages, searchEntry } from '../server/public-search-pages.mjs';
+import { publicShell } from './build-public-search-entries.mjs';
+import { readFileSync } from 'node:fs';
 
 const origin = 'https://bonzobyte.com', backend = 'https://bonzobyte-backend.onrender.com';
 const settings = { APP_STAGE: 'beta', BETA_PUBLIC_ORIGIN: origin, BETA_BACKEND_ORIGIN: backend, SITE_ACCESS_MODE: 'public' };
@@ -10,12 +13,31 @@ const handler = (override = {}) => createBetaProxy({ settings: { ...settings, ..
     fetcher() { assert.fail('public browsing must not fetch a beta session'); } });
 
 test('public pages, deep links and assets open without a code or cookie', async () => {
-    for (const p of ['/?ref=example', '/matches', '/players', '/tournaments', '/tennis-break', '/main.js', '/assets/i18n/en.json']) {
+    for (const p of ['/?ref=example', '/main.js', '/assets/i18n/en.json']) {
         const response = await handler()(req(p));
         assert.equal(response.headers.get('x-middleware-next'), '1');
         assert.equal(response.headers.get('location'), null);
         assert.match(response.headers.get('cache-control'), /no-store/);
     }
+});
+
+test('canonical public pages serve the same app to guests and crawlers, with per-page metadata', async () => {
+    const shell = readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
+    for(const [p,[title]] of searchPages){
+        const html=publicShell(shell,p);
+        assert.ok(html.includes('rel="canonical" href="'+origin+p+'"'));
+        assert.ok(html.includes('<h1>'+title+'</h1>')); assert.doesNotMatch(html,/noindex/i);
+        for(const [method,query,ua] of [['GET','','BonzoByte test'],['HEAD','?utm_source=news','Googlebot']]){
+            const r=await handler()(req(p+query,method,{'user-agent':ua}));
+            assert.equal(r.headers.get('x-middleware-rewrite'),origin+searchEntry(p));
+            assert.equal(r.headers.get('x-robots-tag'),'index, follow'); assert.match(r.headers.get('cache-control'),/no-store/);
+        }
+    }
+    assert.match(shell,/noindex, nofollow/);
+    for(const p of ['/players?token=test','/matches?date=2003-01-01','/players/compare?email=test','/search-entries/matches.html','/login','/reset-password','/predictions','/android']){
+        assert.match((await handler()(req(p))).headers.get('x-robots-tag'),/noindex/);
+    }
+    assert.equal((await handler({SITE_ACCESS_MODE:'invited'})(req('/matches'))).status,303);
 });
 test('the public homepage offers an anonymous daily desk and a real reading guide in static HTML', async () => {
     for (const [p,language,expected] of [['/','en','en'],['/','hr-HR, en;q=0.8','hr'],['/?lang=hr','en','hr'],['/?utm_source=google','hr;q=0,en','en']]) {

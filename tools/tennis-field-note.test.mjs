@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {next,rewrite} from '@vercel/functions';
 import {createBetaProxy} from '../server/beta-proxy.mjs';
 import {sasaPath} from '../server/archive-sasa.mjs';
+import {searchPages} from '../server/public-search-pages.mjs';
 const origin='https://bonzobyte.com';
 const go=(path,mode='public',method='GET')=>createBetaProxy({settings:{APP_STAGE:'beta',BETA_PUBLIC_ORIGIN:origin,BETA_BACKEND_ORIGIN:'https://backend.invalid',SITE_ACCESS_MODE:mode},next,rewrite})(new Request(origin+path,{method}));
 test('the homepage, article and daily desk are indexable; no client execution needed',async()=>{
@@ -15,7 +16,8 @@ test('the homepage, article and daily desk are indexable; no client execution ne
  assert.equal(noindex.test('/tennis-today'),false);assert.equal(noindex.test('/tennis-today-any'),true);
  assert.equal((await go('/tennis-today/')).headers.get('location'),'/tennis-today');assert.equal((await go('/tennis-today','invited')).status,303);
  assert.equal(noindex.test('/'),false);
- for(const p of ['/index.html','/matches','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
+ for(const p of searchPages.keys()) assert.equal(noindex.test(p),false,p);
+ for(const p of ['/index.html','/matches/id/9999','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note','/players-extra','/competition/profiles/111','/search-entries/matches.html']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
  assert.equal((await go('/tennis-stats/')).headers.get('location'),'/tennis-stats');
  assert.equal(await (await go('/tennis-stats','public','HEAD')).text(),'');
  assert.equal((await go('/tennis-stats','invited')).status,303);assert.equal((await go('/tennis-stats','public','POST')).status,403);
@@ -26,10 +28,10 @@ test('guests can find the Croatian story from home and reach the comparison; pri
  const html=await r.text();for(const s of ['lang="hr"','15:13','href="/players/compare"'])assert.ok(html.includes(s));
  assert.equal((await go(sasaPath,'invited')).status,303);assert.equal((await go(sasaPath+'/')).headers.get('location'),sasaPath);
 });
-test('robots advertises the sitemap containing only public editorial pages in public mode',async()=>{
+test('robots advertises the sitemap containing canonical public browsing and editorial pages only',async()=>{
  assert.ok((await (await go('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(await (await go('/robots.txt','invited')).text(),/Sitemap/);
  const r=await go('/sitemap.xml');assert.match(r.headers.get('content-type'),/xml/);
- assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),[origin+'/',origin+'/tennis-stats',origin+'/tennis-today',origin+sasaPath]);
+ assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
