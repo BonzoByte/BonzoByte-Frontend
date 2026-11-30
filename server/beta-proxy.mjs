@@ -5,9 +5,11 @@ import { modelDisplayPath, forecastGradePath, serveModelDisplay } from './model-
 import { provisionalPath, serveProvisionalResults } from './provisional-results-feed.mjs';
 import { tennisFieldNote } from './tennis-field-note.mjs';
 import { sasaPath, sasaStory } from './archive-sasa.mjs';
+import { ancicPath, ancicStory } from './archive-ancic.mjs';
 import { homeLanguage, tennisHome } from './tennis-home.mjs';
 import { createTennisToday } from './tennis-today-feed.mjs';
 import { searchPages, searchEntry, trackingOnly } from './public-search-pages.mjs';
+const archiveStories = new Map([[sasaPath,sasaStory],[ancicPath,ancicStory]]);
 
 const privateHeaders = { 'X-Robots-Tag': 'noindex, nofollow, noarchive',
     'Cache-Control': 'private, no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store',
@@ -66,12 +68,12 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
                     'X-Robots-Tag':'index, follow', 'Vary':'Accept-Language',
                 }});
             }
-            if (['/tennis-stats','/tennis-stats/','/tennis-today','/tennis-today/',sasaPath,sasaPath+'/','/sitemap.xml'].includes(pathname)) {
+            if (['/tennis-stats','/tennis-stats/','/tennis-today','/tennis-today/','/sitemap.xml'].includes(pathname) || archiveStories.has(pathname.replace(/\/$/,''))) {
                 if (!['GET','HEAD'].includes(request.method)) return denied(405, 'METHOD_NOT_ALLOWED');
                 if (pathname.endsWith('/')) return new Response(null, {status:308,headers:{...privateHeaders,Location:pathname.slice(0,-1)+url.search}});
                 if (pathname === '/tennis-today') return tennisToday({request,backend,fetcher,headers:privateHeaders});
                 const isArticle = pathname !== '/sitemap.xml';
-                const body = pathname === sasaPath ? sasaStory : isArticle ? tennisFieldNote : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/tennis-stats','/tennis-today',sasaPath,...searchPages.keys()].map(p=>'<url><loc>https://bonzobyte.com'+p+'</loc></url>').join('')+'</urlset>';
+                const body = isArticle ? (archiveStories.get(pathname) ?? tennisFieldNote) : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/tennis-stats','/tennis-today',...archiveStories.keys(),...searchPages.keys()].map(p=>'<url><loc>https://bonzobyte.com'+p+'</loc></url>').join('')+'</urlset>';
                 return new Response(request.method === 'HEAD' ? null : body, {headers:{
                     ...privateHeaders,'X-Robots-Tag':isArticle ? 'index, follow' : privateHeaders['X-Robots-Tag'],
                     'Content-Type':isArticle?'text/html; charset=utf-8':'application/xml; charset=utf-8',

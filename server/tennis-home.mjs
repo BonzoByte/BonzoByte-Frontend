@@ -1,4 +1,5 @@
 import { sasaPath } from './archive-sasa.mjs';
+import { ancicPath, ancicTitle } from './archive-ancic.mjs';
 // Both the links and the reading guide work without booting the application.
 const copy = {
     en: {
@@ -16,6 +17,7 @@ const copy = {
         charts: 'Open a match in the grid. TS shows how the players’ strength ratings changed over time; WP shows how the model’s estimated chances changed. Neither is an official tour ranking.',
         storyIntro: 'With Croatia and Norway tied at 2–2 in the 1994 Davis Cup, Saša Hiršzon took the court for the deciding match.',
         players: 'Explore the player archive',
+        ancicIntro: 'Was Wimbledon 2004 Mario Ančić’s peak on grass? Our rankings take the story back to Surbiton.',
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -33,6 +35,7 @@ const copy = {
         charts: 'Otvori detalje meča u tablici. TS prikazuje kako se mijenjala procjena snage igrača, a WP kako se mijenjala procjena njihovih šansi za pobjedu. Ni jedan grafikon nije službena rang-lista.',
         storyIntro: 'Saša Hiršzon donio je Hrvatskoj treći bod protiv Norveške u Davis Cupu 1994.',
         players: 'Istraži arhivu igrača',
+        ancicIntro: 'Je li polufinale Wimbledona 2004. bilo i Ančićev vrhunac na našoj travnatoj ljestvici? Trag počinje u Surbitonu.',
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };
@@ -83,6 +86,8 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <section class="guide" aria-labelledby="archive-stories"><h2 id="archive-stories">${lang === 'hr' ? 'Priče iz arhive' : 'Stories from the archive'}</h2>
 <a href="${sasaPath}" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>${lang === 'hr' ? '' : ' · In Croatian'}
 <p>${c.storyIntro}</p>
+<a href="${ancicPath}" hreflang="hr" lang="hr">${ancicTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
+<p>${c.ancicIntro}</p>
 <a href="/players">${c.players}</a>
 </section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;
