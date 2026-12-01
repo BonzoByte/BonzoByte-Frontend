@@ -577,6 +577,11 @@
   },
   "privacy": {
     "policyTitle": "Obavijest o privatnosti",
+    "policyLink": "Otvori politiku privatnosti u novoj kartici",
+    "mobileTitle": "BonzoByte Tennis za Android — verzija 0.2.3",
+    "mobileAccess": "Ovu verziju koristiš kao gost. Nema prijave, plaćanja, oglasa ni analitičkih alata. Za prikaz teniskih podataka aplikacija putem HTTPS-a traži od stranice bonzobyte.com podatke za odabrani dan, meč ili igrača. Poslužitelji koji ih isporučuju primaju tvoju IP adresu i podatak o tome što je zatraženo. Tekst pretrage ne šalje se: raspored se pretražuje na telefonu.",
+    "mobileStorage": "Aplikacija prikazuje preuzete teniske podatke iz memorije i ne čuva trajnu arhivu na telefonu. Android može privremeno sačuvati odabrani datum, pretragu i položaj na zaslonu kako bi obnovio prikaz. Aplikacija ne šalje kolačiće i ne stvara oglasni identifikator. Postavke preglednika opisane u nastavku odnose se na web, a ne na ovu Android aplikaciju.",
+    "mobileContact": "BonzoByte i pružatelji usluga hostinga i isporuke obrađuju podatke o vezi radi isporuke i zaštite zahtjeva. U ovoj verziji nema korisničkog računa u aplikaciji ni povijesti pretrage na našim poslužiteljima koju treba izbrisati. Za pitanja o pristupu, čuvanju ili brisanju podataka o vezi piši na",
     "advertising": "Oglašavanje",
     "advertisingText": "BonzoByte trenutačno ne prikazuje oglase putem Google AdSensea. Ogledne kartice na popisu mečeva su izmišljene. Ne vode oglašivačima i ne prate tvoju aktivnost. Odabiri za neobaveznu analitiku i popularnost ne daju privolu za oglašavanje.",
     "title": "Tvoja privatnost, tvoj izbor",

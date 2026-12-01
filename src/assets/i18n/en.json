@@ -577,6 +577,11 @@
   },
   "privacy": {
     "policyTitle": "Privacy notice",
+    "policyLink": "Open the privacy policy in a new tab",
+    "mobileTitle": "BonzoByte Tennis for Android — version 0.2.3",
+    "mobileAccess": "You use this version as a guest. It has no sign-in, payments, ads or analytics SDK. To show tennis data it requests the selected day, match or player from bonzobyte.com over HTTPS. The servers delivering those requests receive your IP address and the requested resource. The app does not send your search text: it filters the schedule on your phone.",
+    "mobileStorage": "The app displays downloaded tennis data in memory and does not keep a permanent archive on your phone. Android may temporarily save the selected date, search and screen position to restore the screen. The app does not send cookies or create an advertising identifier. The browser settings described below apply to the website, not to this native app.",
+    "mobileContact": "BonzoByte and its hosting and delivery providers process connection data to serve and secure requests. There is no in-app account or search history on our servers to delete in this version. For questions about access, retention or deletion of connection data, email",
     "advertising": "Advertising",
     "advertisingText": "BonzoByte does not currently serve ads through Google AdSense. The demo cards on the match list are fictional. They do not link to advertisers or track what you do. Your optional analytics and popularity choices do not grant permission for advertising.",
     "title": "Your privacy, your choice",

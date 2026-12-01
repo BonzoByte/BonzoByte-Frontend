@@ -25,6 +25,7 @@ test('canonical public pages serve the same app to guests and crawlers, with per
     const shell = readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
     for(const [p,[title]] of searchPages){
         const html=publicShell(shell,p);
+        assert.equal(html.includes('BonzoByte Tennis for Android — version 0.2.3'),p==='/privacy-policy');
         assert.ok(html.includes('rel="canonical" href="'+origin+p+'"'));
         assert.ok(html.includes('<h1>'+title+'</h1>')); assert.doesNotMatch(html,/noindex/i);
         for(const [method,query,ua] of [['GET','','BonzoByte test'],['HEAD','?utm_source=news','Googlebot']]){

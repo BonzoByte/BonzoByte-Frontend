@@ -33,6 +33,7 @@ try {
     const initial = await stored();
     assert.equal(initial, null);
     await settings.click();
+    assert.equal(await modal.getByRole('link', {name:'Open the privacy policy in a new tab'}).getAttribute('href'), '/privacy-policy');
     const details = modal.locator('details');
     assert.equal(await details.evaluate(el => el.open), false);
     await modal.locator('[name=popularity]').check(); // deliberately unsaved
@@ -55,6 +56,7 @@ try {
     assert.equal(await stored(), initial);
     await page.goto(origin + '/privacy-policy', {waitUntil:'domcontentloaded'});
     await page.getByRole('heading', {name:'Privacy notice',exact:true}).waitFor();
+    await page.getByRole('heading', {name:'BonzoByte Tennis for Android — version 0.2.3',exact:true}).waitFor();
     await page.getByRole('link', {name:'Close', exact:true}).click();
     await page.waitForURL(origin + '/matches');
     assert.equal(await stored(), initial);

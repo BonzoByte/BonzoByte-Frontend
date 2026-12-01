@@ -10,6 +10,13 @@
     </button>
   }
 
+  <section>
+    <h2>{{ copy.mobileTitle }}</h2>
+    <p>{{ copy.mobileAccess }}</p>
+    <p>{{ copy.mobileStorage }}</p>
+    <p>{{ copy.mobileContact }} <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.</p>
+  </section>
+
   <h2>{{ copy.necessary }}</h2>
   <p>{{ copy.necessaryText }}</p>
   <h2>{{ copy.preferences }}</h2>

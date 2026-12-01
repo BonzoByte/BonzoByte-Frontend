@@ -28,6 +28,7 @@
       (change)="siteInsights.setExcluded($any($event.target).checked)"><strong>{{ copy.excludeBrowser }}</strong></label>
     <p>{{ copy.excludeBrowserText }}</p>
     <p>{{ copy.duration }}</p>
+    <p><a href="/privacy-policy" target="_blank" rel="noopener noreferrer">{{ copy.policyLink }}</a></p>
     <details><summary>{{ copy.policyTitle }}</summary>
       <app-privacy-policy [embedded]="true"></app-privacy-policy>
     </details>
