@@ -36,11 +36,14 @@ export function localAccessDay(zone: string, now: number): ArchiveDayWindow {
 export function evaluateMatchAccess(
   match: {dateTime?: string | null; sourceTimePrecision?: SourceTimePrecision | null;
     isFinished?: unknown; l03?: unknown; locked?: boolean; plannedStartChecked?: boolean; plannedStartUtc?: string | null},
-  user: DetailsAccessUser | null | undefined, zone: string, now = Date.now(), lockHours = DETAILS_LOCK_HOURS
+  user: DetailsAccessUser | null | undefined, zone: string, now = Date.now(), lockHours = DETAILS_LOCK_HOURS,
+  confirmedPublicFinal = false
 ): ClientDetailsAccessDecision {
   const open = (reason: ClientDetailsAccessDecision['reason']): ClientDetailsAccessDecision =>
     ({locked:false,reason,unlocksAt:null});
-  if (!match.locked && isFinishedValue(match.isFinished ?? match.l03)) return open('finished');
+  // The announced roster can still be open when its separately verified final arrives.
+  // This affects visibility only; never synthesize a start, result or scored forecast.
+  if (!match.locked && (isFinishedValue(match.isFinished ?? match.l03) || confirmedPublicFinal)) return open('finished');
   if (!match.locked && hasPrivilegedDetailsAccess(user)) return open('privileged');
   const window = localAccessDay(zone, now);
   const raw = match.dateTime ?? '';

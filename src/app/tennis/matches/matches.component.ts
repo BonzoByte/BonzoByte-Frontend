@@ -4062,7 +4062,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
         });
     }
 
-    rowAccess(m: Match) { return evaluateMatchAccess(m,this.auth.getUser(),this.regional.timeZone()); }
+    rowAccess(m: Match) {
+        return evaluateMatchAccess(m,this.auth.getUser(),this.regional.timeZone(),undefined,undefined,!!this.provisionalResult(m));
+    }
     isDetailsLocked(m: Match): boolean { return !m || this.rowAccess(m).locked; }
 
     private locallyLocked(m: Match): boolean {

@@ -4,8 +4,28 @@ import {build} from 'esbuild';
 // Bundle the same TS helpers Angular uses (including its extensionless imports).
 const {outputFiles}=await build({entryPoints:['src/app/core/helpers/match-details-access.ts'],platform:'node',bundle:true,format:'esm',write:false});
 const {evaluateMatchAccess:access}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const scoresJs=await build({entryPoints:['src/app/core/helpers/provisional-match-result.ts'],platform:'node',bundle:true,format:'esm',write:false});
+const {readProvisionalScores,provisionalMatchResult}=await import('data:text/javascript;base64,'+Buffer.from(scoresJs.outputFiles[0].contents).toString('base64'));
 const unknown={dateTime:'2026-11-28T00:00:00.002',sourceTimePrecision:'date',isFinished:false};
 const check=(row,zone,iso,user=null)=>access(row,user,zone,Date.parse(iso));
+test('confirmed announced final unlocks only the matching untimed fixture; never changes grading or an explicit server lock',()=>{
+  const day='20261202',now=Date.parse('2026-12-02T16:30:00Z'),zone='Europe/Zagreb';
+  const row=Object.freeze({...unknown,dateTime:'2026-12-02T00:00:00',matchTPId:827573806,matchId:null,
+    tournamentEventTPId:235323,player1TPId:679760,player2TPId:750473,plannedStartUtc:null});
+  const packet={schema:'bonzobyte.announced-results.v1',day,observedAt:'2026-12-02T15:00:00.000Z',
+    rows:[[row.matchTPId,null,row.player1TPId,row.player2TPId,row.tournamentEventTPId,'2:0','6:0 6:2']]};
+  const decision=(m,p=packet)=>access(m,null,zone,now,undefined,!!provisionalMatchResult(m,readProvisionalScores(p,day,now,true),now)).reason;
+  assert.equal(decision(row),'finished');
+  assert.equal(decision({...row,player1TPId:row.player2TPId,player2TPId:row.player1TPId}),'finished');
+  assert.equal(decision({...row,locked:true}),'server-locked');
+  for(const other of [{matchTPId:1},{player2TPId:1},{tournamentEventTPId:1},{matchId:1},{qualityStatus:'Held'}])
+    assert.equal(decision({...row,...other}),'unknown-time-locked');
+  assert.equal(decision(row,{...packet,rows:[] }),'unknown-time-locked');
+  assert.equal(decision(row,{...packet,rows:[[...packet.rows[0].slice(0,5),'1:0','6:0']]}),'unknown-time-locked');
+  assert.equal(decision({...row,isFinished:1},{...packet,rows:[] }),'finished');
+  assert.equal(row.isFinished,false);
+  assert.equal(row.plannedStartUtc,null);
+});
 test('date without a clock: open at local midnight, no invented match result or start',()=>{
   for(const user of [null,{entitlements:{hasTrial:false,isPremium:false}}]){
     for(const dateTime of ['2026-11-28','2026-11-28T00:00:00.002']){

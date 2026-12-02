@@ -411,7 +411,8 @@ export class StaticArchivesService {
   getDetailsGuarded(
     match: Partial<Match> & Pick<Match, 'matchTPId'>,
     zone: string,
-    lockHours = DETAILS_LOCK_HOURS
+    lockHours = DETAILS_LOCK_HOURS,
+    confirmedPublicFinal = false
   ): Observable<MatchDetailsRaw> {
     const request$ = this.getDetails(match.matchTPId).pipe(
       catchError((err: unknown) =>
@@ -425,7 +426,7 @@ export class StaticArchivesService {
       return request$;
     }
 
-    const access = evaluateMatchAccess(match, this.auth.getUser(), zone, Date.now(), lockHours);
+    const access = evaluateMatchAccess(match, this.auth.getUser(), zone, Date.now(), lockHours, confirmedPublicFinal);
 
     if (access.locked || match.locked === true) {
       return throwError(() => ({

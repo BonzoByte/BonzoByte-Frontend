@@ -827,7 +827,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     ngOnChanges(changes?: SimpleChanges): void {
-        if(changes && Object.keys(changes).every(key=>key==='publicScore'))return;
+        if(changes && Object.keys(changes).every(key=>key==='publicScore') &&
+            !!changes['publicScore']?.previousValue===!!changes['publicScore']?.currentValue)return;
         if (this.isOpen && this.match?.matchTPId) {
             this.load();
         } else {
@@ -944,7 +945,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
         if (!this.isPreview && match.dateTime && !match.locked) {
             const now = Date.now(), zone = this.regional.timeZone();
-            const access = evaluateMatchAccess(match,this.auth.getUser(),zone,now);
+            const access = evaluateMatchAccess(match,this.auth.getUser(),zone,now,undefined,this.dailyPreview && !!this.publicScore);
             if (access.locked && (access.unlocksAt || access.reason === 'unknown-time-locked')) {
                 const midnight = localAccessDay(zone,now).endExclusive;
                 const next = access.unlocksAt ? Math.min(midnight,Date.parse(access.unlocksAt)) : midnight;
@@ -984,7 +985,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         this.cdr.markForCheck();
 
         // fetch
-        this.detailsSub = (this.isPreview ? of(this.previewDetails!) : this.staticArchives.getDetailsGuarded(match, this.regional.timeZone())).subscribe({
+        this.detailsSub = (this.isPreview ? of(this.previewDetails!) : this.staticArchives.getDetailsGuarded(match, this.regional.timeZone(),undefined,this.dailyPreview && !!this.publicScore)).subscribe({
             next: (details) => {
                 if (this.destroyed || !this.isOpen || this.match?.matchTPId !== matchId) return;
                 this.stopDetailWatch();
@@ -1022,7 +1023,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 console.log('[DETAILS ERROR PAYLOAD]', { err, payload });
                 if (err?.status === 404 || payload?.code === 'ARCHIVE_NOT_FOUND') {
                     // Only public grid fields, and only when the grid's two-hour rule permits viewing.
-                    const access=evaluateMatchAccess(match, this.auth.getUser(), this.regional.timeZone());
+                    const access=evaluateMatchAccess(match, this.auth.getUser(), this.regional.timeZone(),undefined,undefined,this.dailyPreview && !!this.publicScore);
                     if(match.player1Name && match.player2Name && match.dateTime){
                         if(access.locked){
                             this.isLocked=true;this.error='matchDetails.locked';
