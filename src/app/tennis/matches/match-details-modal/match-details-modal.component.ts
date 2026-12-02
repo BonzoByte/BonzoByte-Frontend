@@ -44,6 +44,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { RegionalSettingsService } from '../../../core/services/regional-settings.service';
 import { PopularityService } from '../../../core/services/popularity.service';
 import { sourceCalendarDate } from '../../../core/i18n/regional-format';
+import { ARCHIVE_TIME_ZONE, dayAt } from '../../../core/i18n/archive-day-window';
 import { playsTranslationKey } from '../../../core/helpers/plays-translation';
 import { DiscussionThreadComponent } from '../../../discussions/discussion-thread.component';
 import { CopyMatchLinkComponent } from '../../../shared/ui/copy-match-link/copy-match-link.component';
@@ -1137,8 +1138,13 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     private overviewForm(d: MatchDetailsRaw): Vm['surfaceForm$'] {
-        const surface = knownSurface(d.m020), before = d.m003?.slice(0,10);
-        if (this.isPreview || !surface || !/^\d{4}-\d{2}-\d{2}$/.test(before ?? '') || d.m004 === d.m005) return null;
+        const surface = knownSurface(d.m020);
+        // A draw archive can carry the tournament-week date instead of the scheduled fixture day.
+        const daily = this.dailyOrientation(d) ? this.match : null;
+        const start = Date.parse(daily?.plannedStartUtc ?? '');
+        const before = Number.isFinite(start) ? dayAt(start, ARCHIVE_TIME_ZONE)
+            : sourceCalendarDate(daily?.dateTime) ?? sourceCalendarDate(d.m003);
+        if (this.isPreview || !surface || !before || d.m004 === d.m005) return null;
         // Use the detail header's player order, which can differ from the schedule's.
         return combineLatest([d.m004, d.m005].map(id => Number.isSafeInteger(id) && id > 0
             ? this.staticArchives.getPlayerMatches(id).pipe(
