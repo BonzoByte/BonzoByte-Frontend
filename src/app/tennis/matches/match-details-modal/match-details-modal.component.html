@@ -426,6 +426,13 @@
                         <div class="bb-comp-right">{{ nnPct(v.p2.nnProb) }}</div>
                     </div>
 
+                    <div class="bb-comp-row" *ngIf="v.surfaceForm$ | async as form"
+                         [title]="('matchDetails.wins' | translate) + ' – ' + ('matchDetails.losses' | translate)">
+                        <div class="bb-comp-left">{{ surfaceRecordText(form[0]) }}</div>
+                        <div class="bb-comp-mid">{{ regional.plural('recent.heading', 5) }} · {{ surfaceLabel(v.header.surface) }}</div>
+                        <div class="bb-comp-right">{{ surfaceRecordText(form[1]) }}</div>
+                    </div>
+
                     <div class="bb-comp-row">
                         <div class="bb-comp-left">{{ probabilityFirst ? modelOddsText(v.p1.nnProb) : oddsText(v.p1.odds) }}</div>
                         <div class="bb-comp-mid" [title]="(probabilityFirst ? 'modelPerformance.modelOddsHint' : 'matches.odds') | translate">{{ (probabilityFirst ? 'modelPerformance.modelOdds' : 'matches.odds') | translate }}</div>

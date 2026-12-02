@@ -24,13 +24,14 @@ import { CommonModule } from '@angular/common';
 import { SimpleChanges } from '@angular/core';
 import { FixturePreviewComponent } from './fixture-preview.component';
 import { dailyMatchDetails } from '../../../core/helpers/daily-match-details';
+import { knownSurface, lastFiveOnSurface, SurfaceRecord } from '../../../core/helpers/fixture-form';
 import { ratingProbability } from '../../../core/helpers/player-comparison';
 import { ProvisionalScore, reversePublicScore } from '../../../core/helpers/provisional-match-result';
 import { ArchiveCoverageComponent } from '@app/shared/ui/archive-coverage/archive-coverage.component';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../../core/helpers/model-odds';
 import { FormsModule } from '@angular/forms';
 import { StaticArchivesService } from '../../../core/services/static-archives.service';
-import { Observable, of, timer } from 'rxjs';
+import { combineLatest, Observable, of, startWith, timer } from 'rxjs';
 import { map, switchMap, catchError } from 'rxjs/operators';
 import { Match, MatchDetailsNeuralNetworkDTO } from 'src/app/core/models/tennis.model';
 import { ChangeDetectorRef } from '@angular/core';
@@ -464,6 +465,7 @@ interface VmTournamentHeader {
 
 interface Vm {
     header: VmTournamentHeader;
+    surfaceForm$: Observable<(SurfaceRecord | null)[]> | null;
     p1: VmPlayer;
     p2: VmPlayer;
 
@@ -1131,7 +1133,24 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
     nnPct(prob01: number | undefined): string {
         if (typeof prob01 !== 'number' || !isFinite(prob01)) return '—';
-        return `${this.regional.number(prob01 * 100, 0)}%`;
+        return `${this.regional.number(prob01 * 100, 2)}%`;
+    }
+
+    private overviewForm(d: MatchDetailsRaw): Vm['surfaceForm$'] {
+        const surface = knownSurface(d.m020), before = d.m003?.slice(0,10);
+        if (this.isPreview || !surface || !/^\d{4}-\d{2}-\d{2}$/.test(before ?? '') || d.m004 === d.m005) return null;
+        // Use the detail header's player order, which can differ from the schedule's.
+        return combineLatest([d.m004, d.m005].map(id => Number.isSafeInteger(id) && id > 0
+            ? this.staticArchives.getPlayerMatches(id).pipe(
+                map(rows => lastFiveOnSurface(rows, id, before, d.m001, surface)),
+                catchError(() => of(null)), startWith(null))
+            : of(null)));
+    }
+
+    surfaceRecordText(record: SurfaceRecord | null): string {
+        if (!record?.count) return '—';
+        const score = `${record.wins}–${record.losses}`;
+        return record.count === 5 ? score : `${score} (${this.regional.plural('matches.count', record.count)})`;
     }
 
     readonly probabilityFirst = PROBABILITY_FIRST;
@@ -1265,6 +1284,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
         return {
             header,
+            surfaceForm$: this.overviewForm(d),
             p1,
             p2,
             finished,
