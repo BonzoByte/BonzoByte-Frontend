@@ -408,6 +408,11 @@ export class StaticArchivesService {
       .pipe(map(buf => normalizeDetailsQuality(this.decodeBrotliJson<MatchDetailsRaw>(buf))));
   }
 
+  getReviewedDrawInputs(day:string,id:number) {
+    return this.http.get<{id:number;day:string;event:number;players:number[];p:number;stamp:string;n:NonNullable<MatchDetailsRaw['n']>}>(
+      `${this.apiBase}/reviewed-nn/${day}/${id}`);
+  }
+
   getDetailsGuarded(
     match: Partial<Match> & Pick<Match, 'matchTPId'>,
     zone: string,

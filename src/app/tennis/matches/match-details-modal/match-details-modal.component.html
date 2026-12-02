@@ -1371,7 +1371,7 @@
 
                 <ng-template #nnUnavailable>
                     <div class="bb-alert">
-                        {{ (predictionAllowed ? 'matchDetails.nnUnavailable' : 'matchDetails.qualityHold') | translate }}
+                        {{ (drawInputsLoading ? 'common.loading' : predictionAllowed ? 'matchDetails.nnUnavailable' : 'matchDetails.qualityHold') | translate }}
                     </div>
                 </ng-template>
             </section>

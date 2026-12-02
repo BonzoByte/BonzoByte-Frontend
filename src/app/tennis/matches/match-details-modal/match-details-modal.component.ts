@@ -644,6 +644,11 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     private detailsSub?: Subscription;
+    private drawInputsSub?: Subscription;
+    drawInputsLoading=false;
+    private cancelDrawInputs(): void {
+        this.drawInputsSub?.unsubscribe();this.drawInputsSub=undefined;this.drawInputsLoading=false;
+    }
     private accessRefresh?: Subscription;
     private cancelDetailWatch?: () => void;
     private destroyed = false;
@@ -836,11 +841,13 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
             this.accessRefresh?.unsubscribe();
             this.cancelTsHistory(true);
             this.detailsSub?.unsubscribe();
+            this.cancelDrawInputs();
             this.detailsSub = undefined;
         }
     }
 
     ngOnDestroy(): void {
+        this.cancelDrawInputs();
         this.destroyed = true;
         this.accessRefresh?.unsubscribe();
         this.cancelTsHistory(true);
@@ -855,6 +862,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     // =================================================================================================
 
     close(): void {
+        this.cancelDrawInputs();
         this.accessRefresh?.unsubscribe();
         this.stopDetailWatch();
         this.cancelTsHistory(true);
@@ -893,6 +901,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     private activateTab(tab: Tab, remember: boolean): void {
         if (this.isPreview && tab !== 'overview') return;
         this.activeTab = tab;
+        if(tab==='nn')this.loadReviewedDrawInputs();
         if (remember && this.isOpen && !this.isPreview) this.tabMemory?.remember('match',this.match?.matchTPId,tab,this.tabScope);
         if (tab !== 'tsBreakdown' && tab !== 'wpBreakdown') this.cancelTsHistory();
 
@@ -904,6 +913,30 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
             }
             this.loadTsHistoryAndBuildSeries();
         }
+    }
+
+    private loadReviewedDrawInputs(): void {
+        const m=this.match,raw=this.raw,vm=this.vm,day=m?.dateTime?.slice(0,10);
+        if(!day||!/^20\d\d-\d\d-\d\d$/.test(day)||!m||!raw||!vm||vm.nn||raw.n?.f||this.isLocked||m.locked||this.isPreview||this.drawInputsLoading)return;
+        const p=m.issuedGridPick?.p1??(m.publicForecastIssuedAtUtc&&m.modelProbabilityPlayer1!=null?m.modelProbabilityPlayer1/100:m.retrospectiveModelDisplay?.player1);
+        if(p==null||!(p>0&&p<1))return;
+        this.drawInputsLoading=true;
+        this.drawInputsSub=this.staticArchives.getReviewedDrawInputs(day,m.matchTPId).subscribe({
+            next:r=>{
+                if(this.raw!==raw||this.vm!==vm||!this.isOpen||this.isLocked)return;
+                this.drawInputsLoading=false;
+                const [a,b]=r.players;
+                const aligned=a===m.player1TPId&&b===m.player2TPId?r.p:b===m.player1TPId&&a===m.player2TPId?1-r.p:NaN;
+                if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&Math.abs(aligned-p)<1e-12&&
+                    (!m.publicForecastIssuedAtUtc||r.stamp===new Date(m.publicForecastIssuedAtUtc).toISOString())){
+                    // This independent receipt only supplies NN. Never change archive quality, scoring or the other panels.
+                    const nn=this.buildNnVm(r.n);
+                    if(nn){raw.n=r.n;vm.nn=nn;}
+                }
+                this.cdr.markForCheck();
+            },
+            error:()=>{if(this.raw===raw){this.drawInputsLoading=false;this.cdr.markForCheck();}}
+        });
     }
 
     onTsSelectorsChanged(): void {
@@ -941,6 +974,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
         const match = this.match;
         const matchId = match?.matchTPId;
+        this.cancelDrawInputs();
         if (this.destroyed || !this.isOpen || !matchId) return;
 
         if (!this.isPreview && match.dateTime && !match.locked) {
