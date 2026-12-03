@@ -4,12 +4,13 @@
     <div *ngIf="report" class="performance-source"><span>{{ 'modelPerformance.source' | translate }}: {{ regional.date(report.window.fromInclusive) }} – {{ regional.date(report.window.throughInclusive) }}</span></div>
   </header>
   <section class="performance-notice" role="note"><p>{{ 'modelPerformance.disclosure' | translate }}</p><p>{{ 'modelPerformance.historyNotice' | translate }}</p></section>
+  <section class="performance-controls"><label>{{ 'modelPerformance.period' | translate }} <select id="performance-period" [ngModel]="startYear" (ngModelChange)="startYear=$event;load()"><option [ngValue]="1990">1990 →</option><option [ngValue]="2000">2000 →</option></select></label></section>
   <p *ngIf="loading" role="status">{{ 'common.loading' | translate }}</p>
   <section *ngIf="error" class="performance-panel" role="alert"><p>{{ 'modelPerformance.error' | translate }}</p><button type="button" (click)="load()">{{ 'common.retry' | translate }}</button></section>
   <ng-container *ngIf="report && !loading && !error">
     <section class="performance-controls">
       <div class="performance-scopes" role="group" [attr.aria-label]="'details.type' | translate"><button *ngFor="let tour of ['ALL','ATP','WTA']" type="button" [class.is-active]="scope===tour" [attr.aria-pressed]="scope===tour" (click)="scope=tour;refresh()">{{ tour==='ALL'?('common.all' | translate):tour }}</button></div>
-      <label>{{ 'modelPerformance.threshold' | translate }} <select [(ngModel)]="threshold" (ngModelChange)="refresh()"><option *ngFor="let value of thresholds" [ngValue]="value">≥{{ value }}%</option></select></label>
+      <label>{{ 'modelPerformance.threshold' | translate }} <select id="performance-threshold" [(ngModel)]="threshold" (ngModelChange)="refresh()"><option *ngFor="let value of thresholds" [ngValue]="value">≥{{ value }}%</option></select></label>
       <small>{{ 'modelPerformance.thresholdHint' | translate }}</small>
     </section>
     <section class="performance-cards" *ngIf="cohort as c">

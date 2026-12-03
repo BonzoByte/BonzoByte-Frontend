@@ -10,12 +10,13 @@ import { RegionalSettingsService } from '../../core/services/regional-settings.s
 
 interface Metric {matches:number;correct:number;accuracy:number|null;coverage:number|null;meanConfidence:number|null;brier:number|null;logLoss:number|null;}
 interface Cohort extends Metric {threshold:number;calibration:(Metric&{fromPercent:number;toPercent:number})[];periods:(Metric&{period:string})[];surfaces:(Metric&{surface:string})[];}
-interface PerformanceReport {schema:string;generatedAtUtc:string;window:{fromInclusive:string;throughInclusive:string};sourceMatches:number;exclusions:Record<string,number>;marketOddsUsed:boolean;retrospective:boolean;prospectivelyValidated:boolean;predictionEligibility:{policyId:string;minimumPriorMatchesPerPlayer:number;excludesCurrentMatch:boolean};scopes:Record<string,{eligibleMatches:number;cohorts:Cohort[]}>;}
+interface PerformanceReport {schema:string;generatedAtUtc:string;window:{fromInclusive:string;throughInclusive:string};sourceMatches:number;exclusions:Record<string,number>;marketOddsUsed:boolean;retrospective:boolean;prospectivelyValidated:boolean;predictionEligibility:{policyId:string;minimumPriorMatchesForEitherPlayer:number;sameTour:boolean;historyFromInclusive:string;excludesCurrentMatch:boolean};scopes:Record<string,{eligibleMatches:number;cohorts:Cohort[]}>;}
 
 @Component({selector:'app-model-performance',standalone:true,imports:[CommonModule,FormsModule,TranslateModule,BaseChartDirective],
   templateUrl:'./model-performance.component.html',styleUrls:['./model-performance.component.scss']})
 export class ModelPerformanceComponent implements OnInit,OnDestroy {
   report:PerformanceReport|null=null;
+  startYear:1990|2000=1990;
   loading=true;error=false;scope='ALL';threshold=60;granularity:'year'|'quarter'='year';
   curve:ChartData<'line'>={datasets:[]};calibration:ChartData<'scatter'>={datasets:[]};
   private request?:Subscription;private language?:Subscription;
@@ -25,10 +26,13 @@ export class ModelPerformanceComponent implements OnInit,OnDestroy {
   ngOnInit():void{document.body.classList.add('no-datebar');this.load();this.language=this.regional.changes.subscribe(()=>this.refresh());}
   ngOnDestroy():void{this.request?.unsubscribe();this.language?.unsubscribe();document.body.classList.remove('no-datebar');}
   load():void{
-    this.request?.unsubscribe();this.loading=true;this.error=false;
-    this.request=this.http.get<PerformanceReport>('/research/model-performance/report.json').subscribe({next:report=>{
+    this.request?.unsubscribe();this.report=null;this.loading=true;this.error=false;
+    const start=this.startYear;
+    const file=start===2000?'report-2000.json':'report.json';
+    this.request=this.http.get<PerformanceReport>('/research/model-performance/'+file).subscribe({next:report=>{
       if(report.schema!=='bonzobyte.model-performance.v1'||report.marketOddsUsed!==false||report.retrospective!==true||report.prospectivelyValidated!==false||
-         report.predictionEligibility?.policyId!=='both-players-min2-prior-valid-finished-v1'||report.predictionEligibility.minimumPriorMatchesPerPlayer!==2||!report.predictionEligibility.excludesCurrentMatch||
+         report.predictionEligibility?.policyId!=='either-player-min1-prior-valid-finished-same-tour-v2'||report.predictionEligibility.minimumPriorMatchesForEitherPlayer!==1||report.predictionEligibility.sameTour!==true||report.predictionEligibility.excludesCurrentMatch!==true||
+         report.predictionEligibility.historyFromInclusive!=='1990-01-01'||report.window?.fromInclusive!==start+'-01-01'||
          !['ALL','ATP','WTA'].every(scope=>Array.isArray(report.scopes?.[scope]?.cohorts))){this.error=true;this.loading=false;return;}
       this.report=report;this.loading=false;this.refresh();
     },error:()=>{this.error=true;this.loading=false;}});

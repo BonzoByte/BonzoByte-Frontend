@@ -32,7 +32,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Unbestätigte archivierte Quoten können unvollständig, falsch zugeordnet oder veraltet sein. Sie werden nicht für die Modellstatistik verwendet.",
     "forecastHint": "Modellschätzung, keine Garantie. Kein Marktvergleich.",
     "disclosure": "Retrospektive Modellrekonstruktion, kein unberührter prospektiver Test. Historische Ergebnisse garantieren weder künftige Trefferquoten noch Erträge.",
-    "historyNotice": "Beide Spieler benötigen mindestens zwei frühere gültige abgeschlossene Spiele. Fehlende Prognosen, unbestätigte Ergebnisse und exakte 50/50-Prognosen werden nicht gewertet."
+    "historyNotice": "Mindestens ein Spieler muss auf derselben Tour bereits ein gültiges Match beendet haben, auch vor dem gewählten Zeitraum. Fehlende Prognosen, unbestätigte Ergebnisse und exakte 50/50-Prognosen werden nicht gewertet."
   },
   "es": {
     "title": "Rendimiento del modelo",
@@ -66,7 +66,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Las cuotas archivadas no verificadas pueden estar incompletas, mal asignadas o desactualizadas. No se usan para medir el modelo.",
     "forecastHint": "Estimación del modelo, no garantía. Sin comparación de mercado.",
     "disclosure": "Reconstrucción retrospectiva, no una prueba prospectiva independiente. Los resultados históricos no garantizan aciertos ni rendimientos futuros.",
-    "historyNotice": "Ambos jugadores necesitan al menos dos partidos anteriores válidos y terminados. Se excluyen los pronósticos ausentes, resultados no verificados y predicciones exactas de 50/50."
+    "historyNotice": "Al menos uno de los jugadores debe tener un partido válido ya finalizado en el mismo circuito, incluso antes del período seleccionado. Se excluyen los pronósticos ausentes, resultados no verificados y predicciones exactas de 50/50."
   },
   "fr": {
     "title": "Performance du modèle",
@@ -100,7 +100,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Les cotes archivées non vérifiées peuvent être incomplètes, mal attribuées ou périmées. Elles ne servent pas aux statistiques du modèle.",
     "forecastHint": "Estimation du modèle, sans garantie. Aucune comparaison au marché.",
     "disclosure": "Reconstruction rétrospective, pas un test prospectif indépendant. Les résultats historiques ne garantissent ni réussite ni rendement futurs.",
-    "historyNotice": "Chaque joueur doit avoir au moins deux matchs antérieurs valides et terminés. Les prévisions absentes, résultats non vérifiés et prévisions exactement à 50/50 sont exclus."
+    "historyNotice": "Au moins un joueur doit avoir terminé un match valide sur le même circuit, même avant la période sélectionnée. Les prévisions absentes, résultats non vérifiés et prévisions exactement à 50/50 sont exclus."
   },
   "it": {
     "title": "Prestazioni del modello",
@@ -134,7 +134,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Le quote archiviate non verificate possono essere incomplete, assegnate male o obsolete. Non sono usate nelle statistiche del modello.",
     "forecastHint": "Stima del modello, non garanzia. Nessun confronto con il mercato.",
     "disclosure": "Ricostruzione retrospettiva, non un test prospettico indipendente. I risultati storici non garantiscono accuratezza né rendimenti futuri.",
-    "historyNotice": "Entrambi i giocatori devono avere almeno due incontri precedenti validi e conclusi. Previsioni mancanti, risultati non verificati e previsioni esatte al 50/50 sono esclusi."
+    "historyNotice": "Almeno un giocatore deve aver già concluso un incontro valido nello stesso circuito, anche prima del periodo selezionato. Previsioni mancanti, risultati non verificati e previsioni esatte al 50/50 sono esclusi."
   },
   "pt-BR": {
     "title": "Desempenho do modelo",
@@ -168,7 +168,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Odds arquivadas não verificadas podem estar incompletas, atribuídas incorretamente ou desatualizadas. Não são usadas nas estatísticas do modelo.",
     "forecastHint": "Estimativa do modelo, não garantia. Sem comparação de mercado.",
     "disclosure": "Reconstrução retrospectiva, não um teste prospectivo independente. Resultados históricos não garantem acertos nem retornos futuros.",
-    "historyNotice": "Ambos os jogadores precisam de ao menos duas partidas anteriores válidas e concluídas. Previsões ausentes, resultados não verificados e previsões exatas de 50/50 são excluídos."
+    "historyNotice": "Pelo menos um dos jogadores precisa ter concluído uma partida válida no mesmo circuito, mesmo antes do período selecionado. Previsões ausentes, resultados não verificados e previsões exatas de 50/50 são excluídos."
   },
   "ru": {
     "title": "Качество модели",
@@ -202,7 +202,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Непроверенные архивные коэффициенты могут быть неполными, неверно сопоставленными или устаревшими. Они не используются в статистике модели.",
     "forecastHint": "Оценка модели, не гарантия. Без сравнения с рынком.",
     "disclosure": "Ретроспективная реконструкция, не независимый перспективный тест. Исторические результаты не гарантируют будущую точность или доходность.",
-    "historyNotice": "У каждого игрока должны быть хотя бы два предыдущих достоверных завершённых матча. Отсутствующие прогнозы, непроверенные исходы и точные прогнозы 50/50 исключены."
+    "historyNotice": "Хотя бы у одного игрока должен быть ранее завершённый действительный матч в том же туре, в том числе до выбранного периода. Отсутствующие прогнозы, непроверенные исходы и точные прогнозы 50/50 исключены."
   },
   "ja": {
     "title": "モデルの予測成績",
@@ -236,7 +236,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "未検証の保存オッズには欠損、誤った選手への割り当て、古い値が含まれる可能性があります。モデル成績の計算には使用しません。",
     "forecastHint": "モデルの推定であり保証ではありません。市場との比較は行いません。",
     "disclosure": "過去のモデルによる遡及的再構成であり、独立した将来検証ではありません。過去の結果は将来の的中率や利益を保証しません。",
-    "historyNotice": "両選手に、以前に終了した有効な試合が少なくとも2試合必要です。欠落した予測、未確認の結果、正確に50対50の予測は的中率の集計から除外します。"
+    "historyNotice": "少なくとも一方の選手が同じツアーで有効な試合をすでに完了していることが条件です。選択した期間より前の試合も対象です。欠落した予測、未確認の結果、正確に50対50の予測は的中率の集計から除外します。"
   },
   "pl": {
     "title": "Skuteczność modelu",
@@ -270,7 +270,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Niezweryfikowane kursy archiwalne mogą być niepełne, błędnie przypisane lub nieaktualne. Nie są używane w statystykach modelu.",
     "forecastHint": "Oszacowanie modelu, nie gwarancja. Bez porównania z rynkiem.",
     "disclosure": "Rekonstrukcja retrospektywna, nie niezależny test przyszłych prognoz. Wyniki historyczne nie gwarantują przyszłej trafności ani zysków.",
-    "historyNotice": "Każdy gracz musi mieć co najmniej dwa wcześniejsze prawidłowo zakończone mecze. Brakujące prognozy, niezweryfikowane wyniki i dokładne prognozy 50/50 są wykluczone."
+    "historyNotice": "Co najmniej jeden gracz musi mieć wcześniej zakończony ważny mecz w tym samym cyklu rozgrywek, również przed wybranym okresem. Brakujące prognozy, niezweryfikowane wyniki i dokładne prognozy 50/50 są wykluczone."
   },
   "cs": {
     "title": "Úspěšnost modelu",
@@ -304,7 +304,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Neověřené archivované kurzy mohou být neúplné, chybně přiřazené nebo zastaralé. Ve statistikách modelu se nepoužívají.",
     "forecastHint": "Odhad modelu, nikoli záruka. Bez srovnání s trhem.",
     "disclosure": "Retrospektivní rekonstrukce, nikoli nezávislý test budoucích zápasů. Historické výsledky nezaručují budoucí úspěšnost ani výnos.",
-    "historyNotice": "Oba hráči musí mít alespoň dva dřívější platné dokončené zápasy. Chybějící předpovědi, neověřené výsledky a přesné předpovědi 50/50 se nezapočítávají."
+    "historyNotice": "Alespoň jeden hráč musí mít na stejném okruhu dřívější platný dohraný zápas, a to i před vybraným obdobím. Chybějící předpovědi, neověřené výsledky a přesné předpovědi 50/50 se nezapočítávají."
   },
   "sk": {
     "title": "Úspešnosť modelu",
@@ -338,7 +338,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Neoverené archivované kurzy môžu byť neúplné, nesprávne priradené alebo zastarané. V štatistikách modelu sa nepoužívajú.",
     "forecastHint": "Odhad modelu, nie záruka. Bez porovnania s trhom.",
     "disclosure": "Retrospektívna rekonštrukcia, nie nezávislý test budúcich zápasov. Historické výsledky nezaručujú budúcu úspešnosť ani výnos.",
-    "historyNotice": "Obaja hráči potrebujú aspoň dva skoršie platné dokončené zápasy. Chýbajúce predpovede, neoverené výsledky a presné predpovede 50/50 sú vylúčené."
+    "historyNotice": "Aspoň jeden hráč musí mať na tom istom okruhu skorší platný dohraný zápas, a to aj pred vybraným obdobím. Chýbajúce predpovede, neoverené výsledky a presné predpovede 50/50 sú vylúčené."
   },
   "hu": {
     "title": "A modell teljesítménye",
@@ -372,7 +372,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "A nem ellenőrzött archív oddsok hiányosak, hibásan hozzárendeltek vagy elavultak lehetnek. Nem használjuk őket a modell statisztikáihoz.",
     "forecastHint": "Modellbecslés, nem garancia. Nincs piaci összehasonlítás.",
     "disclosure": "Visszamenőleges rekonstrukció, nem független jövőbeli teszt. A múltbeli eredmények nem garantálnak jövőbeli pontosságot vagy hozamot.",
-    "historyNotice": "Mindkét játékosnak legalább két korábbi érvényes befejezett mérkőzésre van szüksége. A hiányzó előrejelzések, nem ellenőrzött eredmények és pontosan 50/50-es előrejelzések kimaradnak."
+    "historyNotice": "Legalább az egyik játékosnak kell legyen egy korábbi, érvényes befejezett mérkőzése ugyanazon a versenysorozaton. A kiválasztott időszak előtti mérkőzések is számítanak. A hiányzó előrejelzések, nem ellenőrzött eredmények és pontosan 50/50-es előrejelzések kimaradnak."
   },
   "sl": {
     "title": "Uspešnost modela",
@@ -406,7 +406,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Nepotrjene arhivirane kvote so lahko nepopolne, napačno povezane ali zastarele. V statistiki modela se ne uporabljajo.",
     "forecastHint": "Ocena modela, ne jamstvo. Brez tržne primerjave.",
     "disclosure": "Retrospektivna rekonstrukcija, ne neodvisen preizkus prihodnjih dvobojev. Zgodovinski rezultati ne zagotavljajo prihodnje točnosti ali donosa.",
-    "historyNotice": "Oba igralca potrebujeta vsaj dva prejšnja veljavna zaključena dvoboja. Manjkajoče napovedi, nepotrjeni izidi in natančne napovedi 50/50 so izločeni."
+    "historyNotice": "Vsaj en igralec mora imeti na isti turneji predhodno veljavno končano tekmo. Štejejo tudi tekme pred izbranim obdobjem. Manjkajoče napovedi, nepotrjeni izidi in natančne napovedi 50/50 so izločeni."
   },
   "bs": {
     "title": "Uspješnost modela",
@@ -440,7 +440,7 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Nepotvrđene arhivirane kvote mogu biti nepotpune, pogrešno povezane ili zastarjele. Ne koriste se u statistici modela.",
     "forecastHint": "Procjena modela, ne garancija. Bez tržišne usporedbe.",
     "disclosure": "Retrospektivna rekonstrukcija, ne neovisan test budućih mečeva. Povijesni rezultati ne garantuju buduću tačnost ni prinos.",
-    "historyNotice": "Oba igrača trebaju barem dva ranija valjana završena meča. Prognoze koje nedostaju, nepotvrđeni ishodi i tačnih 50/50 izostavljeni su iz statistike tačnosti."
+    "historyNotice": "Barem jedan igrač mora imati raniji važeći završeni meč na istom touru. Računaju se i mečevi prije odabranog perioda. Prognoze koje nedostaju, nepotvrđeni ishodi i tačnih 50/50 izostavljeni su iz statistike tačnosti."
   },
   "sr-Latn": {
     "title": "Uspešnost modela",
@@ -474,6 +474,6 @@ export const probabilityFirstInternational:Record<string,Record<string,string>> 
     "oddsWarning": "Nepotvrđene arhivirane kvote mogu biti nepotpune, pogrešno povezane ili zastarele. Ne koriste se u statistici modela.",
     "forecastHint": "Procena modela, ne garancija. Bez tržišnog poređenja.",
     "disclosure": "Retrospektivna rekonstrukcija, ne nezavisan test budućih mečeva. Istorijski rezultati ne garantuju buduću tačnost ni prinos.",
-    "historyNotice": "Oba igrača moraju imati bar dva ranija validna završena meča. Nedostajuće prognoze, nepotvrđeni ishodi i tačno 50/50 izostavljeni su iz statistike tačnosti."
+    "historyNotice": "Bar jedan igrač mora imati raniji važeći završeni meč na istom turu. Računaju se i mečevi pre izabranog perioda. Nedostajuće prognoze, nepotvrđeni ishodi i tačno 50/50 izostavljeni su iz statistike tačnosti."
   }
 };
