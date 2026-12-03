@@ -12,7 +12,7 @@ function grid(g,now){
     if(!id(g?.eventId)||!label(g.title)||!['ATP','WTA'].includes(g.tour)||!Array.isArray(g.players)||g.players.length!==2||
        !g.players.every(p=>id(p?.id))||g.players[0].id===g.players[1].id)return null;
     const f=g.forecast;
-    return {eventId:g.eventId,title:g.title,tour:g.tour,round:label(g.round),levelId:id(g.levelId)?g.levelId:null,
+    return {eventId:g.eventId,...(id(g.linkMatchId)?{linkMatchId:g.linkMatchId}:{}),title:g.title,tour:g.tour,round:label(g.round),levelId:id(g.levelId)?g.levelId:null,
         level:label(g.level),surfaceId:id(g.surfaceId)?g.surfaceId:null,surface:label(g.surface),country:country(g.country),
         players:g.players.map(p=>({id:p.id,country:country(p.country),rank:label(p.rank),seed:label(p.seed)})),
         ...(Number.isFinite(f?.p)&&f.p>0&&f.p<1&&Date.parse(f.at)<=now?

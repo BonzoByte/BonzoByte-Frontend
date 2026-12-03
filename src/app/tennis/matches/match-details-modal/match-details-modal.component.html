@@ -2,7 +2,7 @@
 <app-bb-modal-shell *ngIf="isOpen" [title]="'matchDetails.title' | translate" [closeLabel]="'common.close' | translate" [headingActions]="true" modalClass="bb-modal--match-details" (closed)="close()">
     <p *ngIf="isPreview" class="bb-hint" role="note">{{ 'popularity.previewNotice' | translate }}</p>
     <app-archive-coverage *ngIf="!isPreview"></app-archive-coverage>
-    <app-copy-match-link bbTitleActions *ngIf="!isPreview && !scheduleOnly && !loading && !isLocked" [inline]="true" [matchTPId]="discussionMatchId" [matchId]="canonicalMatchId" [view]="activeTab === 'discussions' ? 'discussion' : 'details'"></app-copy-match-link>
+    <app-copy-match-link bbTitleActions *ngIf="!isPreview && (!scheduleOnly || (canonicalMatchId && gridLinkDay)) && !loading && !isLocked" [inline]="true" [matchTPId]="discussionMatchId" [matchId]="canonicalMatchId" [gridDay]="scheduleOnly ? gridLinkDay : null" [view]="activeTab === 'discussions' ? 'discussion' : 'details'"></app-copy-match-link>
     <!-- =================================================================================================
        REUSABLE TEMPLATES
     ================================================================================================== -->
@@ -421,9 +421,9 @@
                     </div>
 
                     <div class="bb-comp-row">
-                        <div class="bb-comp-left">{{ nnPct(v.p1.nnProb) }}</div>
+                        <div class="bb-comp-left">{{ nnPct(v.overviewProb[0]) }}</div>
                         <div class="bb-comp-mid">{{ 'matchDetails.winProbability' | translate }}</div>
-                        <div class="bb-comp-right">{{ nnPct(v.p2.nnProb) }}</div>
+                        <div class="bb-comp-right">{{ nnPct(v.overviewProb[1]) }}</div>
                     </div>
 
                     <div class="bb-comp-row" *ngIf="v.surfaceForm$ | async as form"
@@ -434,9 +434,9 @@
                     </div>
 
                     <div class="bb-comp-row">
-                        <div class="bb-comp-left">{{ probabilityFirst ? modelOddsText(v.p1.nnProb) : oddsText(v.p1.odds) }}</div>
+                        <div class="bb-comp-left">{{ probabilityFirst ? modelOddsText(v.overviewProb[0]) : oddsText(v.p1.odds) }}</div>
                         <div class="bb-comp-mid" [title]="(probabilityFirst ? 'modelPerformance.modelOddsHint' : 'matches.odds') | translate">{{ (probabilityFirst ? 'modelPerformance.modelOdds' : 'matches.odds') | translate }}</div>
-                        <div class="bb-comp-right">{{ probabilityFirst ? modelOddsText(v.p2.nnProb) : oddsText(v.p2.odds) }}</div>
+                        <div class="bb-comp-right">{{ probabilityFirst ? modelOddsText(v.overviewProb[1]) : oddsText(v.p2.odds) }}</div>
                     </div>
 
                     <div class="bb-comp-row" *ngIf="!probabilityFirst">
@@ -1136,7 +1136,7 @@
                         <div class="bb-ts-controls nn-subtabs">
                             <div class="bb-ts-control-row">
                                 <div class="bb-ts-buttons">
-                                    <button *ngFor="let tab of nnSectionTabs" type="button" class="bb-pill"
+                                    <button *ngFor="let tab of nnSectionTabs; trackBy: nnSectionKey" type="button" class="bb-pill"
                                         [class.active]="isActiveNnSection(tab.id)" (click)="setActiveNnSection(tab.id)">
                                         {{ tab.title }}
                                     </button>
@@ -1371,7 +1371,7 @@
 
                 <ng-template #nnUnavailable>
                     <div class="bb-alert">
-                        {{ (drawInputsLoading ? 'common.loading' : predictionAllowed ? 'matchDetails.nnUnavailable' : 'matchDetails.qualityHold') | translate }}
+                        {{ (drawInputsLoading ? 'common.loading' : 'matchDetails.nnUnavailable') | translate }}
                     </div>
                 </ng-template>
             </section>

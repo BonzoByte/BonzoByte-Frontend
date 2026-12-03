@@ -136,6 +136,8 @@ export interface Surface {
 }
 
 export interface Match {
+  /** Confirmed Match.MatchId for links only; not evidence of an available full archive. */
+  linkMatchId?: number;
   locked?: boolean;
   sourceTimePrecision?: 'minute' | 'second' | 'date' | 'unknown' | null;
   plannedStartUtc?: string | null;

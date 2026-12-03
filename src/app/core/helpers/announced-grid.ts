@@ -1,6 +1,6 @@
 import { Match } from '../models/tennis.model';
 type Side={id:number;country:string[];rank:string;seed:string};
-interface Grid{eventId:number;title:string;tour:'ATP'|'WTA';round:string;levelId:number|null;level:string;
+interface Grid{eventId:number;linkMatchId?:number;title:string;tour:'ATP'|'WTA';round:string;levelId:number|null;level:string;
     surfaceId:number|null;surface:string;country:string[];players:[Side,Side];forecast?:{p:number;at:string};estimate?:number;insufficient?:boolean}
 export interface AnnouncedFixtures {day:string;matches:{id:number;names:string[];start:string|null;grid?:Grid}[]}
 /** Carry the model display across the draw -> full archive handover. Never change scoring eligibility. */
@@ -19,7 +19,8 @@ export function announcedMatches(packet:AnnouncedFixtures,day:string):Match[]{
     return packet.matches.filter(row=>row.grid).map(({id,names,start,grid})=>{
         const g=grid!;
         const [a,b]=g.players, f=g.forecast;
-        return {matchTPId:id,matchId:null,dateTime:day+'T00:00:00',sourceTimePrecision:'date',plannedStartUtc:start,
+        return {matchTPId:id,matchId:null,...(Number.isSafeInteger(g.linkMatchId)&&g.linkMatchId!>0?{linkMatchId:g.linkMatchId}:{}),
+            dateTime:day+'T00:00:00',sourceTimePrecision:'date',plannedStartUtc:start,
             plannedStartChecked:true,plannedStartKind:start?'not-before':null,isFinished:false,roundName:g.round,
             tournamentEventTPId:g.eventId,tournamentEventName:g.title,tournamentTypeId:g.tour==='ATP'?2:4,
             tournamentTypeName:g.tour,tournamentLevelId:g.levelId??undefined,tournamentLevelName:g.level,

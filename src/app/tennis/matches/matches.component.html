@@ -611,10 +611,11 @@
                                         </span>
                                         <span>{{ regional.plural('matches.count', group.matches.length) }}</span>
                                         <ng-container *ngIf="group.forecastSummary as summary">
+                                            <span *ngIf="probabilityFirst && viewMode === 'daily'">{{ 'matchGrid.groupFinished' | translate:{ count: regional.number(summary.finished, 0, true) } }}</span>
                                             <span class="tournament-group__accuracy" tabindex="0"
                                                 [title]="getTournamentForecastTooltip(group)"
                                                 [attr.aria-label]="getTournamentForecastTooltip(group)">
-                                                <span>{{ 'matchGrid.groupAccuracy' | translate }}</span>
+                                                <span>{{ (probabilityFirst && viewMode === 'daily' ? 'matchGrid.groupModelAccuracy' : 'matchGrid.groupAccuracy') | translate }}</span>
                                                 <strong>{{ summary.accuracy === null ? '—' : regional.number(summary.accuracy, 1) + '%' }}</strong>
                                                 <small *ngIf="summary.graded > 0">{{ regional.number(summary.correct, 0, true) }}/{{ regional.number(summary.graded, 0, true) }}</small>
                                             </span>
@@ -675,7 +676,7 @@
             </app-tournament-modal>
 
             <app-match-details-modal #detailsModal [isOpen]="isDetailsOpen" [matchTPId]="selectedMatchTPId!"
-                [match]="selectedMatch!" [dailyPreview]="viewMode==='daily'" [publicScore]="selectedMatch ? provisionalResult(selectedMatch) : undefined" (closed)="onDetailsClosed()" (requestLogin)="onDetailsRequestLogin()"
+                [match]="selectedMatch!" [dailyPreview]="viewMode==='daily'" [gridLinkDay]="viewMode==='daily' ? currentDateISO : null" [publicScore]="selectedMatch ? provisionalResult(selectedMatch) : undefined" (closed)="onDetailsClosed()" (requestLogin)="onDetailsRequestLogin()"
                 (requestRegister)="onDetailsRequestRegister()"
                 (requestUpgrade)="onDetailsRequestUpgrade()"></app-match-details-modal>
 

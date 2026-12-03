@@ -409,7 +409,7 @@ export class StaticArchivesService {
   }
 
   getReviewedDrawInputs(day:string,id:number) {
-    return this.http.get<{id:number;day:string;event:number;players:number[];p:number;stamp:string;n:NonNullable<MatchDetailsRaw['n']>}>(
+    return this.http.get<{id:number;day:string;sourceDay?:string;kind?:'match-inputs';event:number;players:number[];p:number;stamp:string;n:NonNullable<MatchDetailsRaw['n']>}>(
       `${this.apiBase}/reviewed-nn/${day}/${id}`);
   }
 

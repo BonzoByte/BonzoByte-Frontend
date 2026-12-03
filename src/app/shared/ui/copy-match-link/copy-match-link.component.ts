@@ -2,7 +2,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { Component, Inject, Input, OnChanges, OnDestroy } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
-import { buildMatchLink, MatchLinkView, parseMatchLinkId } from '../../../core/helpers/match-link';
+import { buildGridMatchLink, buildMatchLink, MatchLinkView, parseMatchLinkId } from '../../../core/helpers/match-link';
 import { MatchLinksService } from '../../../core/services/match-links.service';
 import { LocalizedSnackbarService } from '../../../core/i18n/localized-snackbar.service';
 import { ClipboardService } from '../../../core/services/clipboard.service';
@@ -39,6 +39,7 @@ import { ManualCopyComponent } from '../manual-copy/manual-copy.component';
 export class CopyMatchLinkComponent implements OnChanges, OnDestroy {
     @Input({ required: true }) matchTPId!: number;
     @Input() matchId?: number | null;
+    @Input() gridDay: string | null = null;
     @Input() view: MatchLinkView = 'details';
     @Input() inline = false;
     busy = false;
@@ -53,7 +54,11 @@ export class CopyMatchLinkComponent implements OnChanges, OnDestroy {
     constructor(@Inject(DOCUMENT) private document: Document, private links: MatchLinksService,
         private snack: LocalizedSnackbarService, private clipboard: ClipboardService) {}
     get validTarget(): boolean { return parseMatchLinkId(this.matchTPId) !== null; }
-    get link(): string | null { return this.validTarget ? buildMatchLink(this.document.baseURI, this.canonicalId, this.view) : null; }
+    get link(): string | null {
+        if (!this.validTarget) return null;
+        return this.gridDay ? buildGridMatchLink(this.document.baseURI,this.canonicalId,this.gridDay) :
+            buildMatchLink(this.document.baseURI, this.canonicalId, this.view);
+    }
     ngOnChanges(): void {
         this.revision++; this.request?.unsubscribe(); this.resolving = false;
         this.busy = this.copied = this.manual = this.prepareFailed = false;

@@ -11,6 +11,9 @@ test('shared match grid exposes only tournament, public player attributes and ve
         {id:2,country:['AU','AUS'],rank:'10'},{id:4,country:['FR','FRA'],secret:1}],forecast:{p:.72,at:'2026-11-26T08:00:00Z',model:'private'},result:'2:0'};
     const fetch=async(g)=>(await (await send({...example,matches:[{...example.matches[0],grid:g}]})).json()).matches[0];
     const row=await fetch(grid);assert.deepEqual(row.grid.players.map(p=>p.id),[2,4]);assert.equal(row.grid.forecast.p,.72);
+    assert.equal(row.grid.linkMatchId,undefined); // Never substitute the source row's id.
+    assert.equal((await fetch({...grid,linkMatchId:1942699})).grid.linkMatchId,1942699);
+    for (const bad of [0,-1,'1942699',1.25]) assert.equal((await fetch({...grid,linkMatchId:bad})).grid.linkMatchId,undefined);
     assert.equal(row.grid.forecast.model,undefined);assert.equal(row.grid.result,undefined);assert.equal(row.grid.players[1].secret,undefined);
     const unclocked=(await (await send({...example,matches:[{...example.matches[1],grid:{...grid,forecast:null,estimate:.56}}]})).json()).matches[0];
     assert.equal(unclocked.start,null);assert.equal(unclocked.grid.estimate,.56);assert.equal(unclocked.grid.forecast,undefined);

@@ -50,6 +50,12 @@ try {
         page.on('pageerror', err => errors.push(err.message));
         const publishedPacket = page.waitForResponse(r => r.url().endsWith('/model-display/' + key + '.json') && r.ok());
         await page.goto(origin + '/matches', { waitUntil: 'domcontentloaded' });
+        const calendar = page.locator('input.date-dmy:not(.topbar-search)').first();
+        await calendar.waitFor();
+        if ((await calendar.inputValue()).replace(/\D/g,'') !== '19112026') {
+            await calendar.fill(lang === 'hr' ? '19.11.2026' : '19/11/2026');
+            await calendar.press('Enter');
+        }
         await publishedPacket;
         const match = page.locator('tr[data-match-id="827551782"]');
         const price = match.locator('.market-odds-cell__values');
@@ -62,7 +68,7 @@ try {
         const prediction = match.locator('.prediction-cell');
         assert.match(await prediction.locator('.prediction-cell__topline').innerText(), /53[.,]14\s*%/);
         assert.match(await prediction.locator('.prediction-cell__outcome').innerText(), lang === 'hr' ? /neocijenjeno/i : /not scored/i);
-        assert.match(await prediction.getAttribute('title'), lang === 'hr' ? /ne ulazi u statistiku/i : /not included in accuracy/i);
+        assert.match(await prediction.getAttribute('title'), lang === 'hr' ? /valjan konačni rezultat/i : /valid final score/i);
         assert.match(await prediction.getAttribute('class'), /prediction-cell--ungraded/);
         assert.doesNotMatch(await prediction.getAttribute('class'), /prediction-cell--(?:correct|incorrect)/);
         assert.ok(await page.locator('.prediction-cell--correct').count() > 0);

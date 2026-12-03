@@ -23,8 +23,10 @@ const clock = d => fmt({hour:'2-digit',minute:'2-digit'}, d);
 const scoreText = s => escape(s.replaceAll(':','–'));
 function card(m) {
   const validId = id => Number.isSafeInteger(id) && id>0;
-  const path = validId(m.matchId) ? '/matches/id/'+m.matchId : '/matches/'+m.id;
-  const link = validId(m.id) ? '<a class="view-match" href="'+path+'?view=details&amp;day='+dayOf(now)+'&amp;fixture='+m.id+'" aria-label="View match: '+escape(m.names.join(' vs '))+'">View match →</a>' : '';
+  const canonical=m.matchId ?? m.grid.linkMatchId;
+  const path='/matches?day='+dayOf(now);
+  const link = validId(canonical) ? '<a class="view-match" href="'+path+'#match-id-'+canonical+'" aria-label="View match: '+escape(m.names.join(' vs '))+'">View match →</a>'
+    : '<a class="view-match" href="'+path+'">View schedule →</a>';
   const p = m.grid.forecast?.p, at = Date.parse(m.grid.forecast?.at);
   const projected = !m.hasResultRow && Number.isFinite(p) && p>0 && p<1 && at <= +now && at < +m.time;
   const note = m.score

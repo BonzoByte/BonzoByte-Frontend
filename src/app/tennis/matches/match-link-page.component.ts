@@ -63,7 +63,11 @@ export class MatchLinkPageComponent implements OnInit, OnDestroy {
     private titlePath = '';
     private desk: ReturnType<typeof tennisTodayTarget> = null;
     openDatedGrid(): void {
-        if (this.desk) void this.router.navigate(['/matches'], {queryParams:{day:this.desk.day,fixture:this.desk.id},replaceUrl:true});
+        if (this.desk) {
+            const id = parseMatchLinkId(this.match?.matchId);
+            void this.router.navigate(['/matches'], {queryParams:{day:this.desk.day},replaceUrl:true,
+                fragment:id ? 'match-id-'+id : 'match-preview',state:id ? {} : {bbPreviewTP:this.desk.id}});
+        }
     }
     constructor(private route: ActivatedRoute, private api: DiscussionsService, @Inject(DOCUMENT) private document: Document,
         private links: MatchLinksService, private pageTitles: PageTitleService, private router: Router,
@@ -107,6 +111,14 @@ export class MatchLinkPageComponent implements OnInit, OnDestroy {
             }), takeUntil(this.destroyed$),
         ).subscribe(row => {
             this.loading = false; this.failed = !row; this.match = row;
+            // Normalize an inbound legacy path once its identity has been confirmed.
+            if (row && this.route.snapshot.paramMap.has('matchTPId') &&
+                row.matchTPId === this.matchId && parseMatchLinkId(row.matchId)) {
+                if (this.desk?.id === row.matchTPId) this.openDatedGrid();
+                else void this.router.navigate(['/matches/id',row.matchId], {replaceUrl:true,
+                    queryParamsHandling:'merge',queryParams:{fixture:null}});
+                return;
+            }
             this.pageTitles.setMatch(row, this, this.titlePath);
             if (row && this.discussionView) this.openDiscussion();
             if (this.desk && row?.matchTPId === this.desk.id) this.openDetails();

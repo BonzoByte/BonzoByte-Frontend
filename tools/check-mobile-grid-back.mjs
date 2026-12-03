@@ -40,6 +40,8 @@ try {
         await button.tap({position:{x:4,y:4}}); // Outside the visible 16px icon.
         const modal=page.locator('.bb-modal--match-details');
         await modal.locator('.bb-players-2col').first().waitFor();
+        assert.match(new URL(page.url()).hash,/^#(?:match-id-[1-9]\d*|match-preview)$/);
+        assert.equal(new URL(page.url()).searchParams.has('fixture'),false);
         for (const name of ['TS Breakdown','WP Breakdown']) {
             await modal.getByRole('button',{name,exact:true}).tap();
             await modal.locator('.bb-chart-wrap svg path[d]').first().waitFor();

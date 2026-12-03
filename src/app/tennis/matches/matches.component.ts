@@ -4,8 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { ArchiveCoverageComponent } from '../../shared/ui/archive-coverage/archive-coverage.component';
 import { finalMatchResult } from '../../core/helpers/final-match-result';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../core/helpers/model-odds';
-import { summarizeTournamentForecasts, TournamentForecastSummary } from '../../core/helpers/tournament-forecast-summary';
-import { issuedGridGrade } from '../../core/helpers/issued-forecast-grade';
+import { summarizeTournamentForecasts, TournamentForecastState, TournamentForecastSummary } from '../../core/helpers/tournament-forecast-summary';
 import { ModelGuidancePreferenceService } from '../../core/services/model-guidance-preference.service';
 import { Component, ElementRef, HostListener, Inject, Input, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -71,7 +70,7 @@ interface AppliedMatchFilter {
 import {announcedMatches, AnnouncedFixtures, retainDrawEstimate} from '../../core/helpers/announced-grid';
 import {historicalGridHandoff} from '../../core/helpers/historical-grid-handoff';
 import {historicalGridEvidence} from '../../core/helpers/historical-grid-evidence';
-import {tennisTodayTarget} from '../../core/helpers/match-link';
+import {gridMatchId,parseMatchLinkId,tennisTodayTarget,validGridDay} from '../../core/helpers/match-link';
 interface BootstrapDatesResult {
     dates: string[];
     min: Date;
@@ -1817,7 +1816,8 @@ export class MatchesComponent implements OnInit, OnDestroy {
             Number.isFinite(playerId) && playerId > 0 ? 'player' :
             Number.isFinite(tournamentId) && tournamentId > 0 ? 'tournament' : 'daily';
         const desk = mode === 'daily' ? tennisTodayTarget(this.route.snapshot.queryParamMap) : null;
-        if (!force && mode === this.viewMode &&
+        const linkedDay = mode === 'daily' ? validGridDay(this.route.snapshot.queryParamMap.get('day')) : null;
+        if (!force && (!linkedDay || linkedDay === this.currentDateISO || linkedDay === this.rememberedDay) && mode === this.viewMode &&
             desk?.id === this.deskTarget?.id && desk?.day === this.deskTarget?.day &&
             (mode !== 'player' || playerId === this.playerMatchesTPId) &&
             (mode !== 'tournament' || tournamentId === this.tournamentMatchesTPId)) return;
@@ -1865,11 +1865,11 @@ export class MatchesComponent implements OnInit, OnDestroy {
             this.isFiltered = this.filterApplied = true;
             this.sortField = 'tournament';
             this.sortDirection = 'asc';
-            this.recallBrowse(desk ? null : 'matches:daily');
-            if (desk) {
+            this.recallBrowse(desk || linkedDay ? null : 'matches:daily');
+            if (desk || linkedDay) {
                 // An explicit visit must not inherit or overwrite saved filters/search/scroll.
                 this.resetScopedMatchFilters();
-                this.rememberedDay = desk.day;
+                this.rememberedDay = desk?.day ?? linkedDay!;
             }
             this.bootstrapDailyMatches();
         }
@@ -3031,23 +3031,38 @@ export class MatchesComponent implements OnInit, OnDestroy {
     selectedMatchTPId: number | null = null;
 
     openDetails(match: Match): void {
-        const id = match.matchTPId;
-        if (!Number.isSafeInteger(id) || id <= 0 || this.isDetailsOpen) return;
-        void this.router.navigate([], { relativeTo: this.route, queryParamsHandling: 'preserve',
-            fragment: 'match-details-' + id, state: { bbGridDetails: id } });
+        if (!parseMatchLinkId(match.matchTPId) || this.isDetailsOpen) return;
+        this.navigateGridDetails(match, false);
+    }
+
+    private navigateGridDetails(match: Match, replaceUrl: boolean): void {
+        const id = gridMatchId(match);
+        void this.router.navigate([], {relativeTo:this.route, replaceUrl, queryParamsHandling:'merge',
+            queryParams:{fixture:null, ...(this.viewMode === 'daily' ? {day:this.currentDateISO} : {})},
+            fragment:id ? 'match-id-'+id : 'match-preview',
+            state:{bbOpenedGrid:!replaceUrl || window.history.state?.bbOpenedGrid === true,
+                ...(!id ? {bbPreviewTP:match.matchTPId} : {})}});
     }
 
     // A fragment changes only the dialog, not the underlying date, filters or scroll container.
     private syncGridDetailsFromRoute(): void {
         const fragment = this.route.snapshot.fragment ?? '';
-        const id = /^match-details-([1-9]\d*)$/.exec(fragment)?.[1];
-        if (!id) {
+        const canonical = parseMatchLinkId(/^match-id-([1-9]\d*)$/.exec(fragment)?.[1]);
+        const legacy = parseMatchLinkId(/^match-details-([1-9]\d*)$/.exec(fragment)?.[1]);
+        const preview = fragment==='match-preview' ? parseMatchLinkId(window.history.state?.bbPreviewTP) : null;
+        if (!canonical && !legacy && !preview) {
             if (this.isDetailsOpen) this.closeDetailsModal();
             return;
         }
-        if (this.isDetailsOpen && this.selectedMatchTPId === Number(id)) return;
-        const match = this.filteredMatches.find(row => row.matchTPId === Number(id));
-        if (!match) return;
+        const source = this.viewMode==='daily' ? this.daySourceMatches : this.matches;
+        const rows = source.filter(row => canonical ? gridMatchId(row)===canonical : row.matchTPId===(legacy??preview));
+        if (rows.length!==1) {
+            if (this.isDetailsOpen && !this.loading) this.closeDetailsModal();
+            return;
+        }
+        const match = rows[0];
+        if (legacy || (preview && gridMatchId(match))) { this.navigateGridDetails(match,true); return; }
+        if (this.isDetailsOpen && this.selectedMatchTPId === match.matchTPId) return;
         this.selectedMatch = match;
         this.selectedMatchTPId = match.matchTPId;
         this.isDetailsOpen = true;
@@ -3056,15 +3071,17 @@ export class MatchesComponent implements OnInit, OnDestroy {
     onDetailsClosed(): void {
         console.log('[PARENT] details closed', this.pendingAfterDetailsClose);
 
-        const closingId = this.selectedMatchTPId;
+        const closing = this.selectedMatch;
         this.isDetailsOpen = false;
         this.selectedMatchTPId = null;
         this.selectedMatch = null;
 
         // X / Escape consumes the entry we added. Browser Back has already removed the
         // fragment; never go back twice. A pasted fragment has no known parent entry.
-        if (closingId && this.route.snapshot.fragment === 'match-details-' + closingId) {
-            if (window.history.state?.bbGridDetails === closingId) window.history.back();
+        const fragment = this.route.snapshot.fragment;
+        if (closing && (fragment === 'match-id-'+gridMatchId(closing) ||
+            (fragment==='match-preview' && window.history.state?.bbPreviewTP===closing.matchTPId))) {
+            if (window.history.state?.bbOpenedGrid === true) window.history.back();
             else void this.router.navigate([], { relativeTo: this.route, queryParamsHandling: 'preserve', replaceUrl: true });
         }
 
@@ -3216,6 +3233,36 @@ export class MatchesComponent implements OnInit, OnDestroy {
             (!match.qualityStatus||match.qualityStatus==='NotAssessed')?match.issuedGridPick?.publicFinal:undefined);
     }
 
+    private gridModelSelection(match: Match, issuedMode: boolean) {
+        const pick=issuedMode?match.issuedGridPick:undefined;
+        const primaryPrediction = pick?this.predictionCardForPair(match,pick.p1*100,(1-pick.p1)*100):this.getPrediction(match);
+        const even = this.probabilityFirst && !primaryPrediction &&
+            match.modelProbabilityPlayer1 === 50 && match.modelProbabilityPlayer2 === 50 &&
+            this.canShowPrimaryPrediction(match);
+        const display = this.probabilityFirst && !primaryPrediction && !even ? match.retrospectiveModelDisplay : undefined;
+        const isEven = even || !!display && display.player1 === display.player2;
+        const prediction: GridMatchPrediction | null = primaryPrediction ??
+            (isEven ? { side:null, playerName:this.regional.text('modelPerformance.evenMatch'),
+                confidence:50, label:'', tone:'lean' } : display ?
+                this.predictionCardForPair(match, display.player1 * 100, display.player2 * 100) : null);
+        return { pick, primaryPrediction, display, isEven, prediction };
+    }
+
+    /** Compare the displayed favourite to the current final, regardless of issue time.
+     * This is a grid metric, not the audited pre-match forecast record. */
+    private dailyModelGrade(match: Match, final: string | undefined, side: GridMatchPrediction['side'] | undefined): TournamentForecastState {
+        const finished = match.isFinished === true || !!final;
+        const forecast = side === 'p1' || side === 'p2';
+        const result = match.isFinished === true ? finalMatchResult(match) : final;
+        const rated = match.qualityStatus !== 'NonRatedOutcome' && !this.hasResultQualityHold(match) &&
+            !/\b(?:ret(?:ired|irement)?|w\s*\/\s*o|walkover)\b/i.test(match.resultDetails ?? '') &&
+            !!result && /^(?:2:[01]|[01]:2|3:[012]|[012]:3)$/.test(result);
+        const winner = rated && result ? (result[0] > result[2] ? 'p1' : 'p2') : null;
+        return { finished, forecast, outcome: forecast && winner ? side === winner ? 'correct' : 'incorrect' : null,
+            pending: forecast && !finished && match.isFinished === false && !this.hasRecordedResultData(match) &&
+                (!match.qualityStatus || match.qualityStatus === 'NotAssessed') };
+    }
+
     /** Pure display values only. Account access, favourites and comments stay live. */
     rowPresentation(match: Match): MatchRowPresentation {
         const issuedMode=this.probabilityFirst&&this.viewMode==='daily';
@@ -3226,23 +3273,12 @@ export class MatchesComponent implements OnInit, OnDestroy {
         if (cached?.context === context && cached.keys.length === Object.keys(record).length &&
             cached.keys.every(key => Object.prototype.hasOwnProperty.call(record,key) && Object.is(cached.snapshot[key], record[key]))) return cached.view;
 
-        const pick=issuedMode?match.issuedGridPick:undefined;
-        const grade=issuedMode?issuedGridGrade(match,fast):null;
-        const primaryPrediction = pick?this.predictionCardForPair(match,pick.p1*100,(1-pick.p1)*100):this.getPrediction(match);
-        // The sidecar can provide a card without ever becoming an input to accuracy,
-        // forecasts counted in summaries, market comparison or competition.
-        const even = this.probabilityFirst && !primaryPrediction &&
-            match.modelProbabilityPlayer1 === 50 && match.modelProbabilityPlayer2 === 50 &&
-            this.canShowPrimaryPrediction(match);
-        const display = this.probabilityFirst && !primaryPrediction && !even ? match.retrospectiveModelDisplay : undefined;
-        const isEven = even || !!display && display.player1 === display.player2;
-        const prediction: GridMatchPrediction | null = primaryPrediction ??
-            (isEven ? { side:null, playerName:this.regional.text('modelPerformance.evenMatch'),
-                confidence:50, label:'', tone:'lean' } : display ?
-                this.predictionCardForPair(match, display.player1 * 100, display.player2 * 100) : null);
-        const ungraded = !!prediction && (issuedMode?!pick:!primaryPrediction);
+        const { pick, primaryPrediction, display, isEven, prediction } = this.gridModelSelection(match, issuedMode);
+        const grade=issuedMode?this.dailyModelGrade(match,fast,prediction?.side):null;
+        const ungraded = !!prediction && (grade ? !grade.outcome && !grade.pending : !primaryPrediction);
         const lackOfHistory = this.probabilityFirst && !prediction && match.dateModelInsufficientHistory === true;
-        const dateOnlyHint = 'modelPerformance.dateModelEstimateHint';
+        const estimateHint = issuedMode ? 'matchGrid.modelComparisonEstimate' :
+            display?.dateOnly ? 'modelPerformance.dateModelEstimateHint' : 'modelPerformance.retrospectivePredictionHint';
         const probabilities = pick?[pick.p1*100,(1-pick.p1)*100]:this.parseProbs(match);
         const firstPrice = display ? modelDecimalOdds(display.player1, 'fraction') : modelDecimalOdds(probabilities[0], 'percent');
         const secondPrice = display ? modelDecimalOdds(display.player2, 'fraction') : modelDecimalOdds(probabilities[1], 'percent');
@@ -3275,17 +3311,19 @@ export class MatchesComponent implements OnInit, OnDestroy {
             result:this.getDisplayResult(match), sets:this.formatResultDetails(match.resultDetails),
             qualityHold:this.hasResultQualityHold(match), qualityTitle:this.getResultQualityTooltip(match),
             oddsTitle:this.probabilityFirst ? this.regional.text(display ?
-                (display.dateOnly ? dateOnlyHint : 'modelPerformance.retrospectiveOddsHint') : 'modelPerformance.modelOddsHint') : this.getMarketOddsTooltip(match),
+                (display.dateOnly ? estimateHint : 'modelPerformance.retrospectiveOddsHint') : 'modelPerformance.modelOddsHint') : this.getMarketOddsTooltip(match),
             odds:odds?{verified:odds.verified,player1:this.getDecimalOddsParts(odds.player1),player2:this.getDecimalOddsParts(odds.player2)}:null,
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
-                pick ? `prediction-cell--${prediction?.tone} prediction-cell--${grade?.outcome??(grade?.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
-            predictionTitle:display ? this.regional.text(display.dateOnly ? dateOnlyHint : 'modelPerformance.retrospectivePredictionHint') :
+                grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
+            predictionTitle:display ? this.regional.text(estimateHint) :
                 isEven ? this.regional.text('modelPerformance.evenMatch') :
                 lackOfHistory ? this.regional.text('modelPerformance.historyNotice') : pick ? this.regional.text('modelPerformance.forecastHint') :
+                grade && prediction ? this.regional.text('matchGrid.modelComparisonRule') :
                 ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionTooltip(match),
             outcome:grade&&prediction ? this.regional.text(grade.outcome==='correct'?'matchGrid.correct':grade.outcome==='incorrect'?
                 'matchGrid.miss':grade.pending?'matchGrid.pending':'modelPerformance.notScored') :
-                ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionOutcomeLabel(match),
+                display ? this.regional.text('matchGrid.estimateOnly') :
+                    ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionOutcomeLabel(match),
             predictionUnavailable:this.regional.text(lackOfHistory ? 'modelPerformance.insufficientHistory' :
                 this.hasResultQualityHold(match) ? 'matchGrid.excluded' : 'matchGrid.noPrediction'),
             market, marketDecimal:market?this.formatDecimalOdds(market.decimalOdds):'', marketLabel:this.getMarketOddsLabel(match),
@@ -3947,10 +3985,13 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
     getTournamentForecastSummary(matches: readonly Match[]): TournamentForecastSummary {
         return summarizeTournamentForecasts(matches, match => {
-            if(this.probabilityFirst&&this.viewMode==='daily')return issuedGridGrade(match,this.provisionalResult(match)?.result);
+            if (this.probabilityFirst && this.viewMode === 'daily') {
+                const final = this.provisionalResult(match)?.result;
+                return this.dailyModelGrade(match, final, this.gridModelSelection(match, true).prediction?.side);
+            }
             const [first, second] = this.parseProbs(match);
             const forecast = this.getPrediction(match) !== null && first !== second;
-            return { forecast, outcome: forecast ? this.getPredictionOutcome(match) : null,
+            return { finished: match.isFinished === true, forecast, outcome: forecast ? this.getPredictionOutcome(match) : null,
                 pending: forecast && this.getMatchOutcomeStatus(match) === 'pending' };
         });
     }
@@ -3964,7 +4005,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 ['correct', 'graded', 'forecasts', 'total', 'pending', 'excluded'].map(key =>
                     [key, this.regional.number(summary[key as keyof TournamentForecastSummary], 0, true)]))),
             ...(summary.accuracy === null ? [this.regional.text('matchGrid.groupAccuracyUnavailable')] : []),
-            this.regional.text('matchGrid.groupForecastGrading'),
+            this.regional.text(this.probabilityFirst && this.viewMode === 'daily' ? 'matchGrid.modelComparisonRule' : 'matchGrid.groupForecastGrading'),
         ].join('\n');
     }
 

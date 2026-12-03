@@ -1,5 +1,24 @@
 export type MatchLinkView = 'details' | 'discussion';
 
+export function validGridDay(day: string | null | undefined): string | null {
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    const time = Date.parse(day + 'T12:00:00Z');
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === day ? day : null;
+}
+
+export function gridMatchId(row: {matchId?:number|null; linkMatchId?:number|null}): number|null {
+    return parseMatchLinkId(row.matchId) ?? parseMatchLinkId(row.linkMatchId);
+}
+
+export function buildGridMatchLink(baseUri:string, id:unknown, day:string):string|null {
+    const canonical = buildMatchLink(baseUri, id);
+    if (!canonical || !validGridDay(day)) return null;
+    const url = new URL('matches',baseUri);
+    url.searchParams.set('day',day);
+    url.hash = 'match-id-' + parseMatchLinkId(id);
+    return url.href;
+}
+
 export function tennisTodayTarget(query?: {getAll(key: string): string[]}) {
     const days = query?.getAll('day') || [], ids = query?.getAll('fixture') || [];
     if (days.length !== 1 || ids.length !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(days[0])) return null;

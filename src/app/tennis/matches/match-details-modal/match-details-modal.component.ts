@@ -465,6 +465,7 @@ interface VmTournamentHeader {
 }
 
 interface Vm {
+    overviewProb: [number | undefined, number | undefined];
     header: VmTournamentHeader;
     surfaceForm$: Observable<(SurfaceRecord | null)[]> | null;
     p1: VmPlayer;
@@ -542,7 +543,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
     activeTab: Tab = 'overview';
     get discussionMatchId(): number { return this.match?.matchTPId || this.matchTPId; }
-    get canonicalMatchId(): number | null { return this.match?.matchId ?? this.raw?.q?.matchId ?? null; }
+    get canonicalMatchId(): number | null { return this.match?.matchId ?? this.match?.linkMatchId ?? this.raw?.q?.matchId ?? null; }
+    @Input() gridLinkDay: string | null = null;
 
     // Performance tab selectors (must have strict defaults)
     activePerfUnit: PerfUnit = 'MATCH';
@@ -917,9 +919,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
     private loadReviewedDrawInputs(): void {
         const m=this.match,raw=this.raw,vm=this.vm,day=m?.dateTime?.slice(0,10);
-        if(!day||!/^20\d\d-\d\d-\d\d$/.test(day)||!m||!raw||!vm||vm.nn||raw.n?.f||this.isLocked||m.locked||this.isPreview||this.drawInputsLoading)return;
+        if(!day||!/^20\d\d-\d\d-\d\d$/.test(day)||!m||!raw||!vm||vm.nn||this.isLocked||m.locked||this.isPreview||this.drawInputsLoading)return;
         const p=m.issuedGridPick?.p1??(m.publicForecastIssuedAtUtc&&m.modelProbabilityPlayer1!=null?m.modelProbabilityPlayer1/100:m.retrospectiveModelDisplay?.player1);
-        if(p==null||!(p>0&&p<1))return;
         this.drawInputsLoading=true;
         this.drawInputsSub=this.staticArchives.getReviewedDrawInputs(day,m.matchTPId).subscribe({
             next:r=>{
@@ -927,8 +928,10 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 this.drawInputsLoading=false;
                 const [a,b]=r.players;
                 const aligned=a===m.player1TPId&&b===m.player2TPId?r.p:b===m.player1TPId&&a===m.player2TPId?1-r.p:NaN;
-                if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&Math.abs(aligned-p)<1e-12&&
-                    (!m.publicForecastIssuedAtUtc||r.stamp===new Date(m.publicForecastIssuedAtUtc).toISOString())){
+                const archived=r.kind==='match-inputs'&&!!r.sourceDay&&r.sourceDay<=day&&!!r.n?.warning;
+                const issued=p!=null&&Math.abs(aligned-p)<1e-12&&
+                    (!m.publicForecastIssuedAtUtc||r.stamp===new Date(m.publicForecastIssuedAtUtc).toISOString());
+                if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&aligned>0&&aligned<1&&(archived||issued)){
                     // This independent receipt only supplies NN. Never change archive quality, scoring or the other panels.
                     const nn=this.buildNnVm(r.n);
                     if(nn){raw.n=r.n;vm.nn=nn;}
@@ -1297,7 +1300,15 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         }
 
         // NN
-        const nn = this.predictionAllowed ? this.buildNnVm(d?.n) : null;
+        // A held result/forecast does not invalidate the input measurements already
+        // returned by the guarded details endpoint.
+        const nn = this.buildNnVm(d?.n);
+        // A draw estimate is display-only, not an issued pick or an input to grading.
+        const estimate = !publicIssued && this.probabilityFirst && axis && !this.match.locked && !this.isLocked
+            ? this.match.retrospectiveModelDisplay : undefined;
+        const displayPair = estimate && [estimate.player1,estimate.player2].every(p=>Number.isFinite(p)&&p>0&&p<1) &&
+            Math.abs(estimate.player1+estimate.player2-1)<0.00001
+            ? (axis===1?[estimate.player1,estimate.player2]:[estimate.player2,estimate.player1]) : null;
 
         // Odds: m012/m013
         const bestP1 = this.bestOddsP1Row;
@@ -1325,6 +1336,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
         return {
             header,
+            overviewProb: displayPair ? [displayPair[0],displayPair[1]] : [p1.nnProb,p2.nnProb],
             surfaceForm$: this.overviewForm(d),
             p1,
             p2,
@@ -1389,7 +1401,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         // axis. Do not reinterpret P1/P2 input names as the winner-first grid order.
         if (String(nn.v ?? '').startsWith('annual-161-v1:')) {
             const values = nn.f.a;
-            if (!values || nn.c !== 161 || !nn.axis) return null;
+            if (!values || nn.c !== 161 || !nn.axis || !Object.keys(values).length) return null;
             const items = Object.entries(values).map(([featureName, value]) => ({
                 minifiedKey: featureName, featureName, label: featureName,
                 value, displayValue: this.formatNnFeatureValue(value),
@@ -1438,6 +1450,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         }).filter(g => g.visible);
 
         const featureCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+        if (!featureCount) return null;
         const modelFeatureCount = this.resolveNnModelFeatureCount(nn, featureCount);
 
         return {
@@ -1522,6 +1535,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
             })),
         ];
     }
+
+    public nnSectionKey(_index: number, tab: { id: string }): string { return tab.id; }
 
     public get activeNnGroup(): NnFeatureGroupVm | null {
         if (!this.vm?.nn || this.activeNnSection === 'overview') {

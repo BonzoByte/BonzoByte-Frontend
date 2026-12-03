@@ -11,10 +11,11 @@ const archiveRow={matchTPId:20,matchId:444,player1TPId:32,player2TPId:31,player1
 test('all three card states use their own stable namespace and original Zagreb day',()=>{
  const now=new Date(at);
  const render=(a,f,r,when=now)=>renderToday(dailyCards({day,a,f,r}),r,when);
- assert.match(render(null,f,null),/href="\/matches\/20\?view=details&amp;day=2026-11-27&amp;fixture=20"/);
+ assert.match(render(null,f,null),/href="\/matches\?day=2026-11-27">View schedule/);
+ assert.match(render(null,{...f,matches:[{...m,grid:{...m.grid,linkMatchId:444}}]},null),/href="\/matches\?day=2026-11-27#match-id-444"/);
  assert.match(render(null,f,null,new Date(at+7200000)),/Result not yet available<\/p><a class="view-match"/);
  const a={matches:[{...archiveRow,isFinished:true,resultText:'2:0'}]};
- assert.match(render(a,f,null),/href="\/matches\/id\/444\?view=details&amp;day=2026-11-27&amp;fixture=20"/);
+ assert.match(render(a,f,null),/href="\/matches\?day=2026-11-27#match-id-444"/);
 });
 test('align scores, sets and saved forecasts to the roster, reject wrong event or match',()=>{
  const cards=(a,rr)=>dailyCards({day,a,f,r:{rows:[rr]}});
