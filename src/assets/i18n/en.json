@@ -1,5 +1,12 @@
 {
   "predictionTrace": {
+    "original": "Original archive note",
+    "historyDate": "Match history through {{date}}.",
+    "axisOrder": "P1 and P2 follow the model input order, not winner-first order.",
+    "notScored": "Retrospective display estimate; not scored as a pre-match pick.",
+    "reviewed": "Retrospective reconstruction with the actual transformed inputs; not an untouched holdout.",
+    "noGuarantee": "No guarantee of future performance.",
+    "exclusions": "Retrospective reconstruction, not a live forecast. Excluded outcomes are not filled in. The exact availability of inputs before the match is not confirmed.",
     "recordInfo": "Model record",
     "choose": "Choose a topic",
     "about5l": "What does TS5L mean?",
@@ -13,8 +20,7 @@
     "unknown": "Pre-match publication not verified",
     "prematch": "Published pre-match forecast",
     "noAxis": "The input order of P1 and P2 was not recorded. Do not infer it from the grid.",
-    "open": "Expand all groups",
-    "close": "Collapse all groups",
+
     "context": "Tournament and conditions",
     "history": "Player history and form",
     "wp": "Win estimates · WP",

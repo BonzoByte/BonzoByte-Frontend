@@ -11,7 +11,8 @@
     <ng-template #unrecorded><p class="note">{{ 'predictionTrace.noAxis' | translate }}</p></ng-template>
     <details class="meta"><summary>{{ record.modelFamily }} <span>· {{ 'predictionTrace.recordInfo' | translate }}</span></summary>
       <code>{{ record.version }}</code><p>{{ 'predictionTrace.intro' | translate }}</p>
-      <p *ngIf="record.provenance">{{ record.provenance }}</p>
+      <p *ngFor="let n of notes">{{ 'predictionTrace.'+n.key | translate:n.params }}</p>
+      <details *ngIf="record.provenance" [open]="notes.length===0"><summary>{{ 'predictionTrace.original' | translate }}</summary><p>{{ record.provenance }}</p></details>
     </details>
   </header>
   <div class="section-label"><h4>{{ 'predictionTrace.inputs' | translate }}</h4><span>{{ 'predictionTrace.choose' | translate }}</span></div>

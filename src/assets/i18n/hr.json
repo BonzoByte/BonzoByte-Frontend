@@ -1,5 +1,12 @@
 {
   "predictionTrace": {
+    "original": "Izvorna arhivska napomena",
+    "historyDate": "Povijest do {{date}}.",
+    "axisOrder": "P1 i P2 prate redoslijed ulaza u model, ne redoslijed po pobjedniku.",
+    "notScored": "Naknadna procjena za prikaz; ne boduje se kao prognoza prije meča.",
+    "reviewed": "Naknadna rekonstrukcija sa stvarnim transformiranim ulazima; nije neovisan test na izdvojenim podacima.",
+    "noGuarantee": "Nema jamstva za buduće rezultate.",
+    "exclusions": "Naknadna rekonstrukcija, ne prognoza zabilježena uživo. Izostavljeni ishodi nisu umjetno dopunjeni. Nije potvrđeno kada su točno ulazi bili dostupni prije meča.",
     "recordInfo": "O zapisu modela",
     "choose": "Odaberi temu",
     "about5l": "Što znači TS5L?",
@@ -13,8 +20,7 @@
     "unknown": "Objava prije meča nije potvrđena",
     "prematch": "Prognoza objavljena prije meča",
     "noAxis": "Redoslijed P1 i P2 nije zabilježen. Ne treba ga pretpostaviti iz poretka u tablici.",
-    "open": "Otvori sve grupe",
-    "close": "Zatvori sve grupe",
+
     "context": "Turnir i uvjeti",
     "history": "Povijest i forma igrača",
     "wp": "Procjene pobjede · WP",

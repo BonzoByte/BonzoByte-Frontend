@@ -55,3 +55,45 @@ test('retrospective data never becomes a published pre-match forecast by default
   assert.equal(traceTiming('Verified input',true),'prematch');
   assert.equal(traceTiming('Retrospective estimate',true),'retrospective');
 });
+
+const nativeJS=ts.transpileModule(read('../src/app/tennis/matches/match-details-modal/prediction-trace-localized.ts'),
+  {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {nativeTraceEntry,localizedArchiveNotes}=await import('data:text/javascript;base64,'+Buffer.from(nativeJS).toString('base64'));
+const languages=[...read('../src/app/core/i18n/supported-languages.ts').matchAll(/\bcode: '([^']+)', locale:/g)].map(m=>m[1]);
+const catalog=l=>JSON.parse(read('../src/assets/i18n/'+(l==='en-US'?'en':l)+'.json'));
+const rootKeys=Object.keys(catalog('en').predictionTrace).filter(k=>k!=='sections');
+test('the picker is covered, including both English regions',()=>{assert.equal(languages.length,17);assert.ok(languages.includes('en-US'));});
+for(const l of languages)test('native Model labels, definitions, controls and archive caveats: '+l,()=>{
+  const d=catalog(l),lookup=(path,p={})=>{
+    const v=path.split('.').reduce((a,k)=>a?.[k],d);
+    assert.ok(typeof v==='string'&&v.trim(),l+': '+path);
+    const result=v.replace(/{{(\w+)}}/g,(_,k)=>{assert.ok(k in p,path+': '+k);return p[k];});
+    return result;
+  };
+  for(const k of rootKeys)lookup('predictionTrace.'+k,{date:'2026-11-30'});
+  for(const k of Object.keys(catalog('en').predictionTrace.sections))lookup('predictionTrace.sections.'+k);
+  for(const k of annualColumns){
+    const base=(l==='en'||l==='en-US'||l==='hr'), entry=base?traceHelp(k,l==='hr',true):nativeTraceEntry(k,true,lookup);
+    const label=base?glossary[k][l==='hr'?'hr':'en']:(entry?.[0]??lookup('nn.features.'+k+'.label'));
+    const help=entry?.[1]??lookup('nn.features.'+k+'.shortDescription');
+    assert.ok(label.trim()&&help.trim(),k);
+    assert.notEqual(label,k,l+': raw-only label for '+k);
+    if(!base)assert.notEqual(help,catalogEN.nn.features[k]?.shortDescription,l+': untranslated '+k);
+    assert.doesNotMatch(label+help,/undefined|\{\{|predictionTrace\.|nn\.features\./);
+  }
+  if(!['en','en-US','hr'].includes(l)){
+    assert.equal(nativeTraceEntry('new_input',true,lookup),undefined);
+    assert.equal(nativeTraceEntry('Event_Prize_QYear',false,lookup),undefined);
+    assert.match(nativeTraceEntry('TS5L_HS_GSM_RightSD',false,lookup)[0],/P2/);
+  }
+});
+const catalogEN=catalog('en');
+test('only recognised notes are translated; unknown originals are retained',()=>{
+  const map=s=>localizedArchiveNotes(s).map(x=>x.key);
+  const dated=localizedArchiveNotes('Retrospective display estimate; not a scored pre-match pick. History through 2026-11-30. P1/P2 follows the model input axis.');
+  assert.deepEqual(dated.map(x=>x.key),['notScored','historyDate','axisOrder']);
+  assert.equal(dated[1].params.date,'2026-11-30');
+  assert.deepEqual(map('Retrospective reconstruction; input axis is not winner-first. No guarantee of future performance.'),['retrospective','axisOrder','noGuarantee']);
+  assert.deepEqual(map('Retrospective reconstruction, not live-recorded forecasts. Excluded outcomes are not imputed; no exact pre-match availability claim.'),['exclusions']);
+  assert.deepEqual(map('Retrospective display estimate. Different caveat.'),[]);
+});

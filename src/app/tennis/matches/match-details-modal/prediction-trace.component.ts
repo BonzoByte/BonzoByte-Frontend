@@ -5,6 +5,7 @@ import {RegionalSettingsService} from '../../../core/services/regional-settings.
 import {NN_FEATURE_HELP} from '../../../localization/nn/match-details-nn-help';
 import annualGlossary from '../../../localization/nn/annual-161-glossary.json';
 import {NnTabVm} from './match-details-vm';
+import {localizedArchiveNotes, nativeTraceEntry, TraceNote} from './prediction-trace-localized';
 import {TRACE_GROUPS, traceGroup, traceSection, traceHelp, traceTiming, TraceGroup} from './prediction-trace';
 
 interface Entry { key:string; label:string; help:string; value:string; raw:unknown; }
@@ -23,6 +24,7 @@ const glyphs: Record<TraceGroup,string> = {
 export class PredictionTraceComponent implements OnChanges {
   @Input({required:true}) record!:NnTabVm;
   groups:Family[]=[];
+  notes:TraceNote[]=[];
   active?:Family;
   slice?:Slice;
   readonly icons=glyphs;
@@ -34,17 +36,18 @@ export class PredictionTraceComponent implements OnChanges {
     const lang=this.region.language();
     const hr=lang==='hr';
     const glossaryLanguage=hr?'hr':(lang==='en'||lang==='en-US'?'en':null);
+    this.notes=localizedArchiveNotes(this.record.provenance);
     const buckets=new Map<TraceGroup,Entry[]>();
     for(const group of this.record.groups)for(const item of group.items){
       const k=item.featureName, id=traceGroup(k);
-      const custom=traceHelp(k,hr,annual);
+      const custom=glossaryLanguage ? traceHelp(k,hr,annual) : nativeTraceEntry(k,annual,(key,p)=>this.region.text(key,p));
       const rows=buckets.get(id)??[];
       // Definitions describe the annual input contract, not every archive sharing a key.
       const verifiedLabel=annual && glossaryLanguage && Object.prototype.hasOwnProperty.call(annualGlossary,k)
         ? annualGlossary[k as keyof typeof annualGlossary][glossaryLanguage] : undefined;
-      rows.push({key:k,label:verifiedLabel??custom?.[0]??this.txt('nn.features.'+k+'.label',item.label),
+      rows.push({key:k,label:verifiedLabel??custom?.[0]??this.txt('nn.features.'+k+'.label',glossaryLanguage==='en'?item.label:k),
         help:custom?.[1]??this.txt('nn.features.'+k+'.shortDescription',
-          NN_FEATURE_HELP[k]?.shortDescription??this.txt('predictionTrace.undocumented','No verified definition is available yet.')),
+          (glossaryLanguage==='en'?NN_FEATURE_HELP[k]?.shortDescription:undefined)??this.region.text('predictionTrace.undocumented')),
         value:item.displayValue,raw:item.value});
       buckets.set(id,rows);
     }
