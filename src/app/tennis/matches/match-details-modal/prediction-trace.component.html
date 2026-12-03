@@ -1,31 +1,41 @@
 <section class="trace">
-  <h3>{{ 'predictionTrace.title' | translate }}</h3>
-  <div class="meta"><strong>{{ record.modelFamily }}</strong><code>{{ record.version }}</code>
-    <strong class="status" [class.retro]="timing==='retrospective'">{{ 'predictionTrace.'+timing | translate }}</strong></div>
-  <div class="axis" *ngIf="record.axisNames as names; else unrecorded"><span><b>P1:</b> {{ names[0] }}</span><span><b>P2:</b> {{ names[1] }}</span></div>
-  <ng-template #unrecorded><p>{{ 'predictionTrace.noAxis' | translate }}</p></ng-template>
-  <p *ngIf="record.provenance" class="note">{{ record.provenance }}</p>
-  <nav [attr.aria-label]="'predictionTrace.title' | translate">
-    <button type="button" [attr.aria-pressed]="!inputs" (click)="inputs=false">{{ 'details.overview' | translate }}</button>
-    <button type="button" [attr.aria-pressed]="inputs" (click)="inputs=true">{{ 'predictionTrace.inputs' | translate }}</button>
+  <header class="trace-head">
+    <h3>{{ 'predictionTrace.title' | translate }}</h3>
+    <div class="info-line">
+      <strong class="status" [class.retro]="timing==='retrospective'">{{ 'predictionTrace.'+timing | translate }}</strong>
+      <span class="counts"><b>{{ record.featureCount }} / {{ record.modelFeatureCount }}</b> {{ 'predictionTrace.count' | translate }}</span>
+    </div>
+    <div class="axis" *ngIf="record.axisNames?.length === 2; else unrecorded">
+      <span *ngFor="let name of record.axisNames; index as i"><b>P{{ i+1 }}</b> {{ name }}</span>
+    </div>
+    <ng-template #unrecorded><p class="note">{{ 'predictionTrace.noAxis' | translate }}</p></ng-template>
+    <details class="meta"><summary>{{ record.modelFamily }} <span>· {{ 'predictionTrace.recordInfo' | translate }}</span></summary>
+      <code>{{ record.version }}</code><p>{{ 'predictionTrace.intro' | translate }}</p>
+      <p *ngIf="record.provenance">{{ record.provenance }}</p>
+    </details>
+  </header>
+  <div class="section-label"><h4>{{ 'predictionTrace.inputs' | translate }}</h4><span>{{ 'predictionTrace.choose' | translate }}</span></div>
+  <nav class="families" [attr.aria-label]="'predictionTrace.inputs' | translate">
+    <button *ngFor="let g of groups" type="button" class="family" [attr.data-family]="g.id" [attr.aria-pressed]="active===g" (click)="select(g)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="icons[g.id]"></path></svg>
+      <span>{{ 'predictionTrace.'+g.id | translate }}<small *ngIf="g.id==='ts5l'"> · TS5L</small></span><b class="badge">{{ g.count }}</b>
+    </button>
   </nav>
-  <p *ngIf="!inputs">{{ 'predictionTrace.intro' | translate }}</p>
-  <div class="counts"><strong>{{ record.featureCount }} / {{ record.modelFeatureCount }}</strong> {{ 'predictionTrace.count' | translate }}</div>
-  <ng-container *ngIf="inputs">
-    <p class="note">{{ 'predictionTrace.legend' | translate }}</p>
-    <button type="button" class="expand" (click)="toggleAll()">{{ (allOpen ? 'predictionTrace.close' : 'predictionTrace.open') | translate }}</button>
-    <section *ngFor="let g of groups" class="group" [attr.data-family]="g.id">
-      <h4><button type="button" [attr.aria-expanded]="open.has(g.id)" (click)="toggle(g.id)">
-        <span>{{ 'predictionTrace.'+g.id | translate }}<small *ngIf="g.id==='ts5l'"> · TS5L</small></span><span>{{ g.rows.length }} <span aria-hidden="true">{{ open.has(g.id) ? '−' : '+' }}</span></span>
-      </button></h4>
-      <ng-container *ngIf="open.has(g.id)">
-        <p *ngIf="g.id==='ts5l'" class="profile-note">{{ 'predictionTrace.ts5lExplanation' | translate }}</p>
-        <details *ngFor="let row of g.rows" class="feature" [attr.data-feature]="row.key">
-          <summary><span class="name">{{ row.label }}<code>{{ row.key }}</code></span><strong>{{ row.value }}</strong></summary>
-          <p>{{ row.help }}</p>
-          <p class="raw">{{ 'predictionTrace.stored' | translate }}: <code>{{ row.raw == null ? '—' : row.raw }}</code></p>
-        </details>
-      </ng-container>
-    </section>
-  </ng-container>
+  <section class="selection" *ngIf="active as g" [attr.data-selected]="g.id">
+    <h4>{{ 'predictionTrace.'+g.id | translate }}<small *ngIf="g.id==='ts5l'"> · TS5L</small></h4>
+    <details class="profile-note" *ngIf="g.id==='ts5l'"><summary>{{ 'predictionTrace.about5l' | translate }}</summary><p>{{ 'predictionTrace.ts5lExplanation' | translate }}</p></details>
+    <div class="bb-ts-buttons sections" role="group" [attr.aria-label]="'predictionTrace.'+g.id | translate">
+      <button *ngFor="let s of g.slices" type="button" class="bb-pill" [class.active]="slice===s" [attr.data-section]="s.id"
+        [attr.aria-pressed]="slice===s" (click)="slice=s">{{ 'predictionTrace.sections.'+s.id | translate }} <small>{{ s.rows.length }}</small></button>
+    </div>
+    <div class="features" *ngIf="slice as s">
+      <details *ngFor="let row of s.rows" class="feature" [attr.data-feature]="row.key">
+        <summary><span class="name">{{ row.label }}</span><strong [class.missing]="row.raw==null">{{ row.value }}</strong><span class="info" aria-hidden="true">i</span></summary>
+        <div class="detail"><code>{{ row.key }}</code><p>{{ row.help }}</p>
+          <div class="raw">{{ 'predictionTrace.stored' | translate }}: <code>{{ row.raw == null ? '—' : row.raw }}</code></div>
+        </div>
+      </details>
+    </div>
+    <p class="legend">{{ 'predictionTrace.legend' | translate }}</p>
+  </section>
 </section>

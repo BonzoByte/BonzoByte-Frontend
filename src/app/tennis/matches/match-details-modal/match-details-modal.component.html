@@ -1130,7 +1130,9 @@
             NN TAB
             ========================================================================================= -->
             <section *ngIf="activeTab === 'nn'" class="bb-tab-panel">
-                <ng-container *ngTemplateOutlet="playersHeader; context: { v: v }"></ng-container>
+                <ng-container *ngIf="!vm.nn?.axisNames?.length">
+                    <ng-container *ngTemplateOutlet="playersHeader; context: { v: v }"></ng-container>
+                </ng-container>
                 <ng-container *ngIf="vm.nn as nn; else nnUnavailable">
                     <app-prediction-trace [record]="nn"></app-prediction-trace>
                 </ng-container>

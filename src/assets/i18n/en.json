@@ -1,5 +1,9 @@
 {
   "predictionTrace": {
+    "recordInfo": "Model record",
+    "choose": "Choose a topic",
+    "about5l": "What does TS5L mean?",
+    "sections": {"draw":"Draw & round","court":"Surface","field":"Field & prize money","travel":"Location & travel","year":"365 days","month":"30 days","week":"7 days","career":"All history","form":"Form & experience","global":"All surfaces","surface":"This surface","precision":"Precision","comparison":"Rating differences","match":"Match","sets":"Set + match","games":"Game + set + match","coverage":"Surface coverage","meetings":"Past meetings","more":"Other inputs"},
     "title": "Prediction trace",
     "inputs": "Model inputs",
     "count": "archived inputs / model inputs",

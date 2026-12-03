@@ -1,5 +1,9 @@
 {
   "predictionTrace": {
+    "recordInfo": "O zapisu modela",
+    "choose": "Odaberi temu",
+    "about5l": "Što znači TS5L?",
+    "sections": {"draw":"Ždrijeb i kolo","court":"Podloga","field":"Sudionici i nagradni fond","travel":"Lokacija i putovanja","year":"365 dana","month":"30 dana","week":"7 dana","career":"Cijela povijest","form":"Forma i iskustvo","global":"Sve podloge","surface":"Ova podloga","precision":"Preciznost","comparison":"Razlike u rejtingu","match":"Meč","sets":"Set + meč","games":"Gem + set + meč","coverage":"Poznatost podloge","meetings":"Prethodni susreti","more":"Ostali ulazi"},
     "title": "Trag predikcije",
     "inputs": "Ulazi modela",
     "count": "spremljenih ulaza / ulaza modela",

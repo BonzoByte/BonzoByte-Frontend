@@ -5,10 +5,25 @@ import ts from 'typescript';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const src=read('../src/app/tennis/matches/match-details-modal/prediction-trace.ts');
 const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {traceHelp,traceGroup,traceTiming,TRACE_GROUPS}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {traceHelp,traceGroup,traceSection,traceTiming,TRACE_GROUPS}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 // Recorded column names only, not outcomes or values. Do not silently drop changed contracts.
 const annualColumns=`Round_IsMainDraw Round_DepthFromFinal01 TournamentLevelId TournamentTypeId SurfaceId SurfaceSpeedIndex ProbClay ProbHard ProbGrass ProbCarpet Home_OneSideOnly HomeAdvantage_T Event_Prize_Log Event_Prize_QYear StrengthMeanTS StrengthMeanTS_Z StrengthMeanTS_T Event_Prize_Log_Z Event_Prize_Log_T SurfaceChange_Diff SurfacePrevStreak_Diff Experience_AgeDiff Experience_AgeDiff_T WP WPS WPPondered WPM WPSM WPGSM WPMS WPSMS WPGSMS P1MeanM P1MeanSM P1MeanGSM P1MeanMS P1MeanSMS P1MeanGSMS P2MeanM P2MeanSM P2MeanGSM P2MeanMS P2MeanSMS P2MeanGSMS P1SDM P1SDSM P1SDGSM P1SDMS P1SDSMS P1SDGSMS P2SDM P2SDSM P2SDGSM P2SDMS P2SDSMS P2SDGSMS Z_TSSd_G_Sum Z_TSSd_S_Sum Z_TSMean_G_Diff Z_TSMean_S_Diff T_TSMean_G_Diff T_TSMean_S_Diff WPw_G_TotalPrec WPw_S_TotalPrec WPw_G_TotalPrec_T WPw_S_TotalPrec_T H2HRecency180_Diff H2HRecency365_Diff P1_ContinentId P2_ContinentId Tour_ContinentId P1_CrossContinent_FromPrev P2_CrossContinent_FromPrev HomeAdvantage_Diff WPPonderedS WP_AVG_G_Centered WP_AVG_S_Centered WP_SPR_G WP_SPR_S P1W P1L P1T P1WY P1LY P1TY P1WM P1LM P1TM P1WW P1LW P1TW P1WS P1LS P1TS P1WYS P1LYS P1TYS P1WMS P1LMS P1TMS P1WWS P1LWS P1TWS P2W P2L P2T P2WY P2LY P2TY P2WM P2LM P2TM P2WW P2LW P2TW P2WS P2LS P2TS P2WYS P2LYS P2TYS P2WMS P2LMS P2TMS P2WWS P2LWS P2TWS PreMatch_MinK_ge2 PreMatch_MinK_ge5 FormStd90_Diff TS5L_G_M_WP TS5L_G_M_LeftMean TS5L_G_M_RightMean TS5L_G_M_LeftSD TS5L_G_M_RightSD TS5L_G_SM_WP TS5L_G_SM_LeftMean TS5L_G_SM_RightMean TS5L_G_SM_LeftSD TS5L_G_SM_RightSD TS5L_G_GSM_WP TS5L_G_GSM_LeftMean TS5L_G_GSM_RightMean TS5L_G_GSM_LeftSD TS5L_G_GSM_RightSD TS5L_S_M_WP TS5L_S_M_LeftMean TS5L_S_M_RightMean TS5L_S_M_LeftSD TS5L_S_M_RightSD TS5L_S_SM_WP TS5L_S_SM_LeftMean TS5L_S_SM_RightMean TS5L_S_SM_LeftSD TS5L_S_SM_RightSD TS5L_S_GSM_WP TS5L_S_GSM_LeftMean TS5L_S_GSM_RightMean TS5L_S_GSM_LeftSD TS5L_S_GSM_RightSD TS5L_S_Available`.split(' ');
 const glossary=JSON.parse(read('../src/app/localization/nn/annual-161-glossary.json'));
+test('every annual input remains reachable in one small, named section; unknown keys stay visible',()=>{
+  const counts=new Map();
+  for(const name of annualColumns){
+    const g=traceGroup(name), s=traceSection(g,name);
+    assert.notEqual(s,'more',name);
+    for(const l of ['en','hr']) assert.ok(JSON.parse(read('../src/assets/i18n/'+l+'.json')).predictionTrace.sections[s],s);
+    const key=g+'.'+s; counts.set(key,(counts.get(key)??0)+1);
+  }
+  assert.equal(Array.from(counts.values()).reduce((a,b)=>a+b),161);
+  assert.ok(Math.max(...counts.values())<=12);
+  assert.equal(traceSection('ts5l','TS5L_S_GSM_RightSD'),'games');
+  assert.equal(traceSection('history','P1TWS'),'week');
+  assert.equal(traceSection('wp','WPGSMS'),'surface');
+  assert.equal(traceSection('other','future_input'),'more');
+});
 test('annual dictionary has exactly one entry per stored column, including the 31 tuned TrueSkill entries',()=>{
   assert.deepEqual(Object.keys(glossary).sort(),[...annualColumns].sort());
   assert.equal(annualColumns.filter(k=>k.startsWith('TS5L_')).length,31);

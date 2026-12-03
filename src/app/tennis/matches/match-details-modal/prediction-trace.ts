@@ -10,6 +10,36 @@ export function traceGroup(k:string): TraceGroup {
   if (/^(Round_|Tournament|Surface|Prob(?:Clay|Hard|Grass|Carpet)$|Home|Event_|StrengthMeanTS|(?:P[12]|Tour)_ContinentId|P[12]_CrossContinent)/.test(k)) return 'context';
   return 'other'; // New inputs remain visible without silently assigning a meaning.
 }
+// The explorer partitions the archive by meaning, never by whether a value is present.
+export function traceSection(g: TraceGroup, k: string): string {
+  if (g === 'context') {
+    if (/^(Round_|Tournament)/.test(k)) return 'draw';
+    if (/^(Surface|Prob)/.test(k)) return 'court';
+    if (/^(StrengthMeanTS|Event_Prize)/.test(k)) return 'field';
+    if (/^(Home|(?:P[12]|Tour)_Continent|P[12]_CrossContinent)/.test(k)) return 'travel';
+  }
+  if (g === 'history') {
+    const m = k.match(/^P[12][WLT]([YMW]?)S?$/);
+    if (m) return ({Y:'year', M:'month', W:'week'} as Record<string,string>)[m[1]] ?? 'career';
+    if (/^(PreMatch_|Form|Experience_)/.test(k)) return 'form';
+  }
+  if (g === 'wp') {
+    if (/^WP_(AVG|SPR)_G|^WP(M|SM|GSM|Pondered)?$/.test(k)) return 'global';
+    if (/^WP_(AVG|SPR)_S|^WP(M|SM|GSM|Pondered)?S$/.test(k)) return 'surface';
+  }
+  if (g === 'rating') {
+    if (/^WPw_/.test(k)) return 'precision';
+    if (/^[ZT]_TS/.test(k)) return 'comparison';
+  }
+  if (/^(ts5l|h2h|rating)$/.test(g)) {
+    if (k === 'TS5L_S_Available') return 'coverage';
+    if (/^H2HRecency/.test(k)) return 'meetings';
+    const track = k.match(/^TS5L_(?:G|S|H|HS)_(M|SM|GSM)_/)?.[1]
+      ?? k.match(/^P[12](?:Mean|SD)(GSM|SM|M)S?$/)?.[1];
+    if (track) return ({M:'match',SM:'sets',GSM:'games'} as Record<string,string>)[track];
+  }
+  return 'more';
+}
 export function traceTiming(warning?:string, publishedBeforeStart=false):'retrospective'|'unknown'|'prematch' {
   if (/\bretrospective\b/i.test(warning || '')) return 'retrospective';
   // A verified computation need not have been published before the match.
