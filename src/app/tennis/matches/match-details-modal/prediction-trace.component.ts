@@ -3,6 +3,7 @@ import {Component, Input, OnChanges} from '@angular/core';
 import {TranslateModule} from '@ngx-translate/core';
 import {RegionalSettingsService} from '../../../core/services/regional-settings.service';
 import {NN_FEATURE_HELP} from '../../../localization/nn/match-details-nn-help';
+import annualGlossary from '../../../localization/nn/annual-161-glossary.json';
 import {NnTabVm} from './match-details-vm';
 import {TRACE_GROUPS, traceGroup, traceHelp, traceTiming, TraceGroup} from './prediction-trace';
 
@@ -19,13 +20,18 @@ export class PredictionTraceComponent implements OnChanges {
   private txt(key:string,fallback:string){const s=this.region.text(key);return s===key?fallback:s;}
   ngOnChanges(){
     const annual=this.record.version.startsWith('annual-161-v1:');
-    const hr=this.region.language()==='hr';
+    const lang=this.region.language();
+    const hr=lang==='hr';
+    const glossaryLanguage=hr?'hr':(lang==='en'||lang==='en-US'?'en':null);
     const buckets=new Map<TraceGroup,Entry[]>();
     for(const group of this.record.groups)for(const item of group.items){
       const k=item.featureName, id=traceGroup(k);
       const custom=traceHelp(k,hr,annual);
       const rows=buckets.get(id)??[];
-      rows.push({key:k,label:custom?.[0]??this.txt('nn.features.'+k+'.label',item.label),
+      // Definitions describe the annual input contract, not every archive sharing a key.
+      const verifiedLabel=annual && glossaryLanguage && Object.prototype.hasOwnProperty.call(annualGlossary,k)
+        ? annualGlossary[k as keyof typeof annualGlossary][glossaryLanguage] : undefined;
+      rows.push({key:k,label:verifiedLabel??custom?.[0]??this.txt('nn.features.'+k+'.label',item.label),
         help:custom?.[1]??this.txt('nn.features.'+k+'.shortDescription',
           NN_FEATURE_HELP[k]?.shortDescription??this.txt('predictionTrace.undocumented','No verified definition is available yet.')),
         value:item.displayValue,raw:item.value});

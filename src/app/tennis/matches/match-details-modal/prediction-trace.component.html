@@ -16,9 +16,10 @@
     <button type="button" class="expand" (click)="toggleAll()">{{ (allOpen ? 'predictionTrace.close' : 'predictionTrace.open') | translate }}</button>
     <section *ngFor="let g of groups" class="group" [attr.data-family]="g.id">
       <h4><button type="button" [attr.aria-expanded]="open.has(g.id)" (click)="toggle(g.id)">
-        <span>{{ 'predictionTrace.'+g.id | translate }}</span><span>{{ g.rows.length }} <span aria-hidden="true">{{ open.has(g.id) ? '−' : '+' }}</span></span>
+        <span>{{ 'predictionTrace.'+g.id | translate }}<small *ngIf="g.id==='ts5l'"> · TS5L</small></span><span>{{ g.rows.length }} <span aria-hidden="true">{{ open.has(g.id) ? '−' : '+' }}</span></span>
       </button></h4>
       <ng-container *ngIf="open.has(g.id)">
+        <p *ngIf="g.id==='ts5l'" class="profile-note">{{ 'predictionTrace.ts5lExplanation' | translate }}</p>
         <details *ngFor="let row of g.rows" class="feature" [attr.data-feature]="row.key">
           <summary><span class="name">{{ row.label }}<code>{{ row.key }}</code></span><strong>{{ row.value }}</strong></summary>
           <p>{{ row.help }}</p>
