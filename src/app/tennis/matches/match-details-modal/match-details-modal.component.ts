@@ -38,8 +38,8 @@ import { ChangeDetectorRef } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
 import { BbModalShellComponent } from "@app/shared/ui/bb-modal-shell.component/bb-modal-shell.component";
-import { NN_FEATURE_GROUPS, NnFeatureGroupVm, NnFeatureItemVm, NnGroupId, NnTabVm } from './match-details-vm';
-import { NN_FEATURE_HELP, NnFeatureHelpEntry } from 'src/app/localization/nn/match-details-nn-help';
+import { NN_FEATURE_GROUPS, NnFeatureGroupVm, NnFeatureItemVm, NnTabVm } from './match-details-vm';
+import {PredictionTraceComponent} from './prediction-trace.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { RegionalSettingsService } from '../../../core/services/regional-settings.service';
 import { PopularityService } from '../../../core/services/popularity.service';
@@ -493,7 +493,7 @@ interface Vm {
 @Component({
     selector: 'app-match-details-modal',
     standalone: true,
-    imports: [CommonModule, FormsModule, BbModalShellComponent, TranslateModule, DiscussionThreadComponent, CopyMatchLinkComponent, ArchiveCoverageComponent, FixturePreviewComponent],
+    imports: [CommonModule, FormsModule, BbModalShellComponent, TranslateModule, DiscussionThreadComponent, CopyMatchLinkComponent, ArchiveCoverageComponent, FixturePreviewComponent, PredictionTraceComponent],
     templateUrl: './match-details-modal.component.html',
     styleUrls: ['./match-details-modal.component.scss'],
 })
@@ -934,7 +934,12 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&aligned>0&&aligned<1&&(archived||issued)){
                     // This independent receipt only supplies NN. Never change archive quality, scoring or the other panels.
                     const nn=this.buildNnVm(r.n);
-                    if(nn){raw.n=r.n;vm.nn=nn;}
+                    if(nn){
+                        // Tie proof of publication to this vector, not another estimate for the same match.
+                        nn.publishedBeforeStart=!archived && issued && !!m.publicForecastIssuedAtUtc &&
+                            Date.parse(r.stamp) < Date.parse(m.plannedStartUtc ?? '');
+                        raw.n=r.n;vm.nn=nn;
+                    }
                 }
                 this.cdr.markForCheck();
             },
@@ -1036,7 +1041,6 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
                 this.vm = this.buildVm(details);
 
-                this.activeNnSection = 'overview';
 
                 this.loading = false;
                 this.restoreRememberedTab();
@@ -1073,7 +1077,6 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                             this.syncOddsSelection();
                             this.genderHint=this.tourTypeLabel(daily)==='WTA'?'W':'M';
                             this.vm=this.buildVm(daily);
-                            this.activeNnSection='overview';
                             this.restoreRememberedTab();
                         }
                         this.cdr.markForCheck();return;
@@ -1413,7 +1416,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 return String(id);
             };
             return {
-                version: String(nn.v), modelFamily: nn.m ?? 'LightGBM',
+                axisNames:[playerName(nn.axis.leftPlayerTPId),playerName(nn.axis.rightPlayerTPId)],
+                version: String(nn.v), modelFamily: nn.m ?? '—',
                 includeH2h: items.some(item => item.featureName.includes('H2H') || item.featureName.startsWith('TS5L_H_')),
                 groupCount: 1, featureCount: items.length, modelFeatureCount: nn.c,
                 featureSnapshotComplete: items.length === nn.c,
@@ -1454,6 +1458,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         const modelFeatureCount = this.resolveNnModelFeatureCount(nn, featureCount);
 
         return {
+            axisNames: nn.axis ? [nn.axis.leftPlayerTPId, nn.axis.rightPlayerTPId].map(id=>id===this.raw?.m004 ? this.raw?.p1?.p02??String(id) : id===this.raw?.m005 ? this.raw?.p2?.p02??String(id) : String(id)) : undefined,
+            provenance: nn.warning,
             version: String(nn.v ?? '—'),
             modelFamily: nn.m ?? '—',
             includeH2h: nn.h === true || nn.h === 1,
@@ -1514,37 +1520,6 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         return String(value);
     }
 
-    public activeNnSection: 'overview' | NnGroupId = 'overview';
-
-    public setActiveNnSection(section: 'overview' | NnGroupId): void {
-        this.activeNnSection = section;
-    }
-
-    public isActiveNnSection(section: 'overview' | NnGroupId): boolean {
-        return this.activeNnSection === section;
-    }
-
-    public get nnSectionTabs(): { id: 'overview' | NnGroupId; title: string }[] {
-        const groups = this.vm?.nn?.groups ?? [];
-
-        return [
-            { id: 'overview', title: this.regional.text('details.overview') },
-            ...groups.map(group => ({
-                id: group.id,
-                title: group.title,
-            })),
-        ];
-    }
-
-    public nnSectionKey(_index: number, tab: { id: string }): string { return tab.id; }
-
-    public get activeNnGroup(): NnFeatureGroupVm | null {
-        if (!this.vm?.nn || this.activeNnSection === 'overview') {
-            return null;
-        }
-
-        return this.vm.nn.groups.find(group => group.id === this.activeNnSection) ?? null;
-    }
 
     // =================================================================================================
     // AVATARS
@@ -3847,53 +3822,14 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                     prizeText: this.formatPrize(this.raw) },
                 p1: { ...this.vm.p1, born: this.formatBornWithAge(this.raw.p1?.p09) },
                 p2: { ...this.vm.p2, born: this.formatBornWithAge(this.raw.p2?.p09) },
-                nn: this.vm.nn ? this.buildNnVm(this.raw.n) : null
+                nn: this.vm.nn ? (()=>{const next=this.buildNnVm(this.raw.n);
+                    if(next) next.publishedBeforeStart=this.vm?.nn?.publishedBeforeStart;
+                    return next;})() : null
             };
         }
         this.cdr.markForCheck();
     }
 
-    public shouldSplitNnGroup(group: NnFeatureGroupVm | null): boolean {
-        if (!group) {
-            return false;
-        }
-    
-        return group.id === 'c' || group.id === 'r';
-    }
-
-    public getNnGroupColumns(group: NnFeatureGroupVm | null): { left: NnFeatureItemVm[]; right: NnFeatureItemVm[] } {
-        if (!group?.items?.length) {
-            return { left: [], right: [] };
-        }
-    
-        if (!this.shouldSplitNnGroup(group)) {
-            return { left: group.items, right: [] };
-        }
-    
-        const midpoint = Math.ceil(group.items.length / 2);
-    
-        return {
-            left: group.items.slice(0, midpoint),
-            right: group.items.slice(midpoint),
-        };
-    }
-
-    public nnGroupColumns(group: NnFeatureGroupVm | null): { left: NnFeatureItemVm[]; right: NnFeatureItemVm[] } {
-        if (!group?.items?.length) {
-            return { left: [], right: [] };
-        }
-    
-        if (!this.shouldSplitNnGroup(group)) {
-            return { left: group.items, right: [] };
-        }
-    
-        const midpoint = Math.ceil(group.items.length / 2);
-    
-        return {
-            left: group.items.slice(0, midpoint),
-            right: group.items.slice(midpoint),
-        };
-    }
 
     // =================================================================================================
     // Localization
@@ -3903,29 +3839,6 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         return translated === key ? fallback : translated;
     }
 
-    public readonly nnFeatureHelp = NN_FEATURE_HELP;
-
-    public getNnFeatureHelp(featureName: string | null | undefined): NnFeatureHelpEntry | null {
-        if (!featureName) {
-            return null;
-        }
-    
-        if (!Object.prototype.hasOwnProperty.call(this.nnFeatureHelp, featureName)) return null;
-        const fallback = this.nnFeatureHelp[featureName];
-        return {
-            ...fallback,
-            shortDescription: this.nnText('nn.features.' + featureName + '.shortDescription', fallback.shortDescription)
-        };
-    }
-
-    public hasNnFeatureHelp(featureName: string | null | undefined): boolean {
-        return !!featureName && Object.prototype.hasOwnProperty.call(this.nnFeatureHelp, featureName);
-    }
-
-    public getNnFeatureHelpText(featureName: string | null | undefined): string {
-        const help = this.getNnFeatureHelp(featureName);
-        return help ? `${featureName}\n\n${help.shortDescription}` : '';
-    }
     
 }
 

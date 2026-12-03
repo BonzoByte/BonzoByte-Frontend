@@ -1,4 +1,27 @@
 {
+  "predictionTrace": {
+    "title": "Trag predikcije",
+    "inputs": "Ulazi modela",
+    "count": "spremljenih ulaza / ulaza modela",
+    "intro": "Ovdje možeš pregledati spremljene ulaze iza ove procjene. Vrijednost ulaza ne pokazuje koliko je utjecao na konačan rezultat.",
+    "legend": "Crtica (—) znači da brojčana vrijednost nije zabilježena. Nije isto što i nula. Odaberi ulaz za objašnjenje i spremljenu vrijednost.",
+    "retrospective": "Naknadna procjena · nije prognoza objavljena prije meča",
+    "unknown": "Objava prije meča nije potvrđena",
+    "prematch": "Prognoza objavljena prije meča",
+    "noAxis": "Redoslijed P1 i P2 nije zabilježen. Ne treba ga pretpostaviti iz poretka u tablici.",
+    "open": "Otvori sve grupe",
+    "close": "Zatvori sve grupe",
+    "context": "Turnir i uvjeti",
+    "history": "Povijest i forma igrača",
+    "wp": "Procjene pobjede · WP",
+    "rating": "Snaga i nesigurnost · TrueSkill",
+    "ts5l": "Rejting općenito i na podlozi · TS5L",
+    "h2h": "Međusobni susreti · H2H",
+    "other": "Ostali spremljeni ulazi",
+    "stored": "Spremljena vrijednost",
+    "undocumented": "Za ovaj ulaz još nema provjerenog objašnjenja.",
+    "unavailable": "Za ovaj meč nema dostupnog zapisa ulaza modela."
+  },
   "compare": {"title":"Usporedi igrače","back":"Igrači","intro":"Odaberi dva igrača, čak i ako se nikada nisu susreli. Prazan datum prikazuje njihove posljednje arhivirane rejtinge. Za usporedbu u prošlosti odaberi datum: koristimo samo podatke iz ranijih dana.","player":"Igrač {{n}}","before":"Prije datuma (neobavezno)","latest":"Posljednje stanje u arhivi","historical":"Stanje prije","invalid":"Odaberi današnji ili raniji datum.","loading":"Učitavam arhivu…","retry":"Arhiva se nije učitala. Pokušaj ponovno","metric":"Pokazatelj","record":"Pobjede i porazi u ocijenjenim mečevima","last":"Zadnja promjena rejtinga meča","note":"TS je arhivirani rejting. WP je hipotetska vjerojatnost dobivena iz dva rejtinga i njihovih nesigurnosti. WP uspoređujemo samo unutar istog toura. Crtica znači da nema dovoljno usporedivih podataka. Ovo nije objavljena prognoza meča."},
   "insightsBenchmark": {
     "title": "Povijesna uspješnost prognoze pobjednika",

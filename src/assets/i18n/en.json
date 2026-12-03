@@ -1,4 +1,27 @@
 {
+  "predictionTrace": {
+    "title": "Prediction trace",
+    "inputs": "Model inputs",
+    "count": "archived inputs / model inputs",
+    "intro": "Explore the recorded inputs behind this estimate. A feature value is not a measure of how much it influenced the result.",
+    "legend": "— means there is no recorded numeric value. It is not zero. Select any input to see its meaning and stored value.",
+    "retrospective": "Retrospective estimate · not a published pre-match pick",
+    "unknown": "Pre-match publication not verified",
+    "prematch": "Published pre-match forecast",
+    "noAxis": "The input order of P1 and P2 was not recorded. Do not infer it from the grid.",
+    "open": "Expand all groups",
+    "close": "Collapse all groups",
+    "context": "Tournament and conditions",
+    "history": "Player history and form",
+    "wp": "Win estimates · WP",
+    "rating": "Strength and uncertainty · TrueSkill",
+    "ts5l": "Global and surface ratings · TS5L",
+    "h2h": "Head-to-head · H2H",
+    "other": "Other recorded inputs",
+    "stored": "Stored value",
+    "undocumented": "A verified definition for this input is not yet available.",
+    "unavailable": "No model input record is available for this match."
+  },
   "compare": {"title":"Compare players","back":"Players","intro":"Choose two players, even if they never met. Leave the date empty for their latest archived ratings, or choose a date to use only earlier days.","player":"Player {{n}}","before":"Before date (optional)","latest":"Latest archived ratings","historical":"Before","invalid":"Choose today or an earlier date.","loading":"Reading archive…","retry":"Could not load the archive. Try again","metric":"Measure","record":"Rated wins–losses","last":"Last match rating update","note":"TS is the archived rating; WP is a hypothetical comparison using the two ratings and their uncertainties. Only compare WP within the same tour. A dash means there is not enough comparable history. These are not published match predictions."},
   "insightsBenchmark": {
     "title": "Historical winner-pick accuracy",

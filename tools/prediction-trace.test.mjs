@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const src=read('../src/app/tennis/matches/match-details-modal/prediction-trace.ts');
+const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {traceHelp,traceGroup,traceTiming,TRACE_GROUPS}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+// Recorded column names only, not outcomes or values. Do not silently drop changed contracts.
+const annualColumns=`Round_IsMainDraw Round_DepthFromFinal01 TournamentLevelId TournamentTypeId SurfaceId SurfaceSpeedIndex ProbClay ProbHard ProbGrass ProbCarpet Home_OneSideOnly HomeAdvantage_T Event_Prize_Log Event_Prize_QYear StrengthMeanTS StrengthMeanTS_Z StrengthMeanTS_T Event_Prize_Log_Z Event_Prize_Log_T SurfaceChange_Diff SurfacePrevStreak_Diff Experience_AgeDiff Experience_AgeDiff_T WP WPS WPPondered WPM WPSM WPGSM WPMS WPSMS WPGSMS P1MeanM P1MeanSM P1MeanGSM P1MeanMS P1MeanSMS P1MeanGSMS P2MeanM P2MeanSM P2MeanGSM P2MeanMS P2MeanSMS P2MeanGSMS P1SDM P1SDSM P1SDGSM P1SDMS P1SDSMS P1SDGSMS P2SDM P2SDSM P2SDGSM P2SDMS P2SDSMS P2SDGSMS Z_TSSd_G_Sum Z_TSSd_S_Sum Z_TSMean_G_Diff Z_TSMean_S_Diff T_TSMean_G_Diff T_TSMean_S_Diff WPw_G_TotalPrec WPw_S_TotalPrec WPw_G_TotalPrec_T WPw_S_TotalPrec_T H2HRecency180_Diff H2HRecency365_Diff P1_ContinentId P2_ContinentId Tour_ContinentId P1_CrossContinent_FromPrev P2_CrossContinent_FromPrev HomeAdvantage_Diff WPPonderedS WP_AVG_G_Centered WP_AVG_S_Centered WP_SPR_G WP_SPR_S P1W P1L P1T P1WY P1LY P1TY P1WM P1LM P1TM P1WW P1LW P1TW P1WS P1LS P1TS P1WYS P1LYS P1TYS P1WMS P1LMS P1TMS P1WWS P1LWS P1TWS P2W P2L P2T P2WY P2LY P2TY P2WM P2LM P2TM P2WW P2LW P2TW P2WS P2LS P2TS P2WYS P2LYS P2TYS P2WMS P2LMS P2TMS P2WWS P2LWS P2TWS PreMatch_MinK_ge2 PreMatch_MinK_ge5 FormStd90_Diff TS5L_G_M_WP TS5L_G_M_LeftMean TS5L_G_M_RightMean TS5L_G_M_LeftSD TS5L_G_M_RightSD TS5L_G_SM_WP TS5L_G_SM_LeftMean TS5L_G_SM_RightMean TS5L_G_SM_LeftSD TS5L_G_SM_RightSD TS5L_G_GSM_WP TS5L_G_GSM_LeftMean TS5L_G_GSM_RightMean TS5L_G_GSM_LeftSD TS5L_G_GSM_RightSD TS5L_S_M_WP TS5L_S_M_LeftMean TS5L_S_M_RightMean TS5L_S_M_LeftSD TS5L_S_M_RightSD TS5L_S_SM_WP TS5L_S_SM_LeftMean TS5L_S_SM_RightMean TS5L_S_SM_LeftSD TS5L_S_SM_RightSD TS5L_S_GSM_WP TS5L_S_GSM_LeftMean TS5L_S_GSM_RightMean TS5L_S_GSM_LeftSD TS5L_S_GSM_RightSD TS5L_S_Available`.split(' ');
+for(const lang of ['en','hr'])test('all 161 stored annual columns have a group and an explanation: '+lang,()=>{
+  const catalog=JSON.parse(read('../src/assets/i18n/'+lang+'.json'));
+  assert.equal(new Set(annualColumns).size,161);
+  assert.deepEqual(new Set(annualColumns.map(traceGroup)),new Set(TRACE_GROUPS));
+  for(const name of annualColumns){
+    const help=traceHelp(name,lang==='hr',true)??[catalog.nn.features[name]?.label,catalog.nn.features[name]?.shortDescription];
+    assert.ok(help[0]&&help[1],name);
+  }
+  assert.equal(traceGroup('TS5L_H_M_RightSD'),'h2h');
+  assert.equal(traceGroup('P1WYS'),'history');
+  assert.equal(traceGroup('new_unclassified_input'),'other');
+  assert.match(traceHelp('P1WYS',lang==='hr',true)[0],/365/);
+  assert.match(traceHelp('P1WYS',lang==='hr',true)[1],/ln\(1/);
+  assert.equal(traceHelp('new_unclassified_input',false,true),undefined);
+});
+test('retrospective data never becomes a published pre-match forecast by default',()=>{
+  assert.equal(traceTiming('Retrospective display estimate; not a scored pre-match pick.'),'retrospective');
+  assert.equal(traceTiming('Retrospective annual reconstruction.'),'retrospective');
+  for(const w of [undefined,'','Verified input vector','Not a published pre-match forecast','No guarantee of future performance.'])assert.equal(traceTiming(w),'unknown');
+  assert.equal(traceTiming('Verified input',true),'prematch');
+  assert.equal(traceTiming('Retrospective estimate',true),'retrospective');
+});

@@ -275,6 +275,8 @@ export interface NnFeatureGroupVm {
 }
 
 export interface NnTabVm {
+  axisNames?: string[];
+  publishedBeforeStart?: boolean;
   inputPerspective?: string;
   provenance?: string;
   version: string;

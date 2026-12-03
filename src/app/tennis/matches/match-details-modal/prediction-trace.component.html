@@ -1,0 +1,30 @@
+<section class="trace">
+  <h3>{{ 'predictionTrace.title' | translate }}</h3>
+  <div class="meta"><strong>{{ record.modelFamily }}</strong><code>{{ record.version }}</code>
+    <strong class="status" [class.retro]="timing==='retrospective'">{{ 'predictionTrace.'+timing | translate }}</strong></div>
+  <div class="axis" *ngIf="record.axisNames as names; else unrecorded"><span><b>P1:</b> {{ names[0] }}</span><span><b>P2:</b> {{ names[1] }}</span></div>
+  <ng-template #unrecorded><p>{{ 'predictionTrace.noAxis' | translate }}</p></ng-template>
+  <p *ngIf="record.provenance" class="note">{{ record.provenance }}</p>
+  <nav [attr.aria-label]="'predictionTrace.title' | translate">
+    <button type="button" [attr.aria-pressed]="!inputs" (click)="inputs=false">{{ 'details.overview' | translate }}</button>
+    <button type="button" [attr.aria-pressed]="inputs" (click)="inputs=true">{{ 'predictionTrace.inputs' | translate }}</button>
+  </nav>
+  <p *ngIf="!inputs">{{ 'predictionTrace.intro' | translate }}</p>
+  <div class="counts"><strong>{{ record.featureCount }} / {{ record.modelFeatureCount }}</strong> {{ 'predictionTrace.count' | translate }}</div>
+  <ng-container *ngIf="inputs">
+    <p class="note">{{ 'predictionTrace.legend' | translate }}</p>
+    <button type="button" class="expand" (click)="toggleAll()">{{ (allOpen ? 'predictionTrace.close' : 'predictionTrace.open') | translate }}</button>
+    <section *ngFor="let g of groups" class="group" [attr.data-family]="g.id">
+      <h4><button type="button" [attr.aria-expanded]="open.has(g.id)" (click)="toggle(g.id)">
+        <span>{{ 'predictionTrace.'+g.id | translate }}</span><span>{{ g.rows.length }} <span aria-hidden="true">{{ open.has(g.id) ? '−' : '+' }}</span></span>
+      </button></h4>
+      <ng-container *ngIf="open.has(g.id)">
+        <details *ngFor="let row of g.rows" class="feature" [attr.data-feature]="row.key">
+          <summary><span class="name">{{ row.label }}<code>{{ row.key }}</code></span><strong>{{ row.value }}</strong></summary>
+          <p>{{ row.help }}</p>
+          <p class="raw">{{ 'predictionTrace.stored' | translate }}: <code>{{ row.raw == null ? '—' : row.raw }}</code></p>
+        </details>
+      </ng-container>
+    </section>
+  </ng-container>
+</section>
