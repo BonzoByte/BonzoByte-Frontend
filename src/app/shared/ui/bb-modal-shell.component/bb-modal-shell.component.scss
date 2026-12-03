@@ -10,6 +10,18 @@
 .bb-modal.bb-modal--match-details {
   max-height: min(calc(100vh - 32px), 860px);
   max-height: min(calc(100dvh - 32px), 860px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+
+  // Keep the title and its controls outside the match content's scrollport.
+  > .bb-modal-heading {
+    display: flow-root;
+    position: relative;
+    flex: none;
+    padding: 18px 18px 0;
+  }
 }
 
 // Reserve the close control's space without adding a separate toolbar row.

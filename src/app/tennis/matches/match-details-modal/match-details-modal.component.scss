@@ -10,6 +10,13 @@
   display: contents;
 }
 
+.bb-match-scroll-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 16px;
+}
+
 /* Encapsulation bridge (so styles actually apply to bb-modal-shell internals) */
 :host ::ng-deep .bb-modal--match-details {
   /* ---- Theme hooks (prefer global vars, fallback to sensible defaults) ---- */
