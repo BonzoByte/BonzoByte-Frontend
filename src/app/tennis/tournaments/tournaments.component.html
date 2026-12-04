@@ -65,7 +65,7 @@
           <app-view-recovery-actions [showClear]="isFiltered || quickTourFilter !== 'all' || !!searchTerm" (clearFilters)="resetTournamentFilter(true)"></app-view-recovery-actions>
         </div>
 
-        <table class="match-table" *ngIf="tournaments.length > 0">
+        <table class="match-table tournaments-directory-table" *ngIf="tournaments.length > 0">
           <thead>
             <tr>
               <th class="col-rank" [attr.title]="'catalog.position' | translate">#</th>
@@ -80,7 +80,7 @@
                 <span *ngIf="sortField === 'tournamentTypeName'">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
               </th>
 
-              <th class="col-center" (click)="toggleSort('tournamentEventName')">
+              <th class="tournament-name col-center" (click)="toggleSort('tournamentEventName')">
                 {{ 'common.tournament' | translate }}
                 <span *ngIf="sortField === 'tournamentEventName'">{{ sortDirection === 'asc' ? '↑' : '↓' }}</span>
               </th>
@@ -148,7 +148,7 @@
               </td>
 
               <!-- Tournament (with country flag) -->
-              <td class="col-center" style="text-align:left;">
+              <td class="tournament-name">
                 <span class="fi fi-{{ flagCode(t.countryISO2).toLowerCase() }}"
                   [title]="t.countryFull || ('matchDetails.world' | translate)"></span>
 

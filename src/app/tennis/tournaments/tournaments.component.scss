@@ -166,6 +166,14 @@
     top: -1px;
 }
 
+.tournaments-directory-table.match-table {
+    width: max-content;
+    table-layout: auto;
+}
+
+.tournaments-directory-table .tournament-name { white-space: nowrap; }
+.tournaments-directory-table td.tournament-name { text-align: left; }
+
 .matches-page-wrapper {
     height: calc(100dvh - var(--header-h) - var(--datebar-h) - var(--footer-h));
     min-height: 0;
