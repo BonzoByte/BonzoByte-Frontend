@@ -989,6 +989,8 @@
     "indoors": "V hale"
   },
   "catalog": {
+    "peakOpponent": "Súper: {{name}}",
+    "peakMatchMissing": "Pre toto maximum nie je overený žiadny zápas.",
     "rows": "Riadky",
     "page": "Číslo strany",
     "position": "Pozícia v aktuálnom zoradení",

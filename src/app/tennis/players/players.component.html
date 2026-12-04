@@ -135,7 +135,25 @@
 
               <td class="col-birth col-center">{{ formatDateMaybe(p.playerBirthDate) }}</td>
               <td class="ts-value">{{ regional.number(p.averageTSMean, 2) || '—' }}</td>
-              <td class="ts-value">{{ regional.number(p.peakTsMean, 2) || '—' }}</td>
+              <td class="ts-value">
+                @let value = regional.number(p.peakTsMean, 2) || '—';
+                @if (canInspectPeak(p)) {
+                  @let result = peakResults.get(p);
+                  @let missing = result && result.witness === null;
+                  <ng-template #peakTip><span aria-live="polite">{{ peakHint(p) }}</span></ng-template>
+                  <button #peakButton #tip="ngbTooltip" type="button" class="player-peak-button"
+                    [ngbTooltip]="peakTip" container="body" tooltipClass="player-peak-tooltip" autoClose="outside"
+                    [attr.aria-busy]="pendingPeak?.player === p ? 'true' : null"
+                    [attr.aria-disabled]="missing ? 'true' : null"
+                    [attr.aria-label]="('catalog.peakTs' | translate) + ': ' + value + ' — ' + (p.playerName || '') + '. ' +
+                      (missing ? peakHint(p) : ('matchLink.openDetails' | translate) + (result?.witness ? '. ' + peakHint(p) : ''))"
+                    (mouseenter)="hoverOnPeak(p)" (mouseleave)="leavePeak(p, peakButton, false)"
+                    (focus)="inspectPeak(p)" (blur)="leavePeak(p, peakButton, true)"
+                    (click)="tip.open(); inspectPeak(p, $event)">{{ value }}</button>
+                } @else {
+                  {{ value }}
+                }
+              </td>
               <td class="ts-value">{{ regional.number(p.currentTsMean, 2) || '—' }}</td>
               <td class="col-last col-center">{{ (p.totalMatches ?? p.numberOfMatches) == null ? '' : formatInteger(p.totalMatches ?? p.numberOfMatches ?? 0) }}</td>
               <td class="col-win-pct">{{ formatWinPct(p.winPercentage) }}</td>

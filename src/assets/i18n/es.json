@@ -884,6 +884,8 @@
     "indoors": "Interior"
   },
   "catalog": {
+    "peakOpponent": "Rival: {{name}}",
+    "peakMatchMissing": "No hay un partido verificado para este máximo.",
     "rows": "Filas",
     "page": "Número de página",
     "position": "Posición en la ordenación actual",

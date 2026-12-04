@@ -884,6 +884,8 @@
     "indoors": "En salle"
   },
   "catalog": {
+    "peakOpponent": "Adversaire : {{name}}",
+    "peakMatchMissing": "Aucun match vérifié pour ce maximum.",
     "rows": "Lignes",
     "page": "Numéro de page",
     "position": "Position dans le tri actuel",

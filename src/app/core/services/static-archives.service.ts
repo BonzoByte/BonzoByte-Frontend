@@ -571,6 +571,16 @@ export class StaticArchivesService {
 
   private playersIndexById: Map<number, PlayerIndex> | null = null;
   private playersIndexVersion: string | null = null;
+  private playersIndexPublicFile: string | null = null;
+
+  /** Evidence for an existing directory row, never a new grid request. */
+  playerPeakIndexSource(row: Pick<PlayerIndex,'playerTPId'|'tournamentTypeId'|'peakTsMean'>) {
+    const saved=this.playersIndexById?.get(row.playerTPId);
+    if (!saved || saved.tournamentTypeId!==row.tournamentTypeId || saved.peakTsMean!==row.peakTsMean ||
+        !this.playersIndexVersion || !/^[a-f0-9]{64}$/.test(this.playersIndexVersion) ||
+        this.playersIndexPublicFile!=='players.rally.'+this.playersIndexVersion.slice(0,16)+'.br') return null;
+    return this.playersIndexVersion;
+  }
   private playersIndexFetchedAtMs = 0;
 
   private tournamentsIndexVersion: string | null = null;
@@ -618,6 +628,7 @@ export class StaticArchivesService {
             map(buf => this.decodeBrotliJson<PlayerIndex[]>(buf)),
             map(rows => {
               this.playersIndexVersion = version;
+              this.playersIndexPublicFile = url;
               this.playersIndexFetchedAtMs = now;
               this.playersIndexById = new Map((rows ?? []).map(p => [p.playerTPId, p]));
               return rows ?? [];

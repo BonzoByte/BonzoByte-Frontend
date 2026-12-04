@@ -989,6 +989,8 @@
     "indoors": "V hale"
   },
   "catalog": {
+    "peakOpponent": "Soupeř: {{name}}",
+    "peakMatchMissing": "Pro toto maximum není ověřený zápas.",
     "rows": "Řádky",
     "page": "Číslo stránky",
     "position": "Pozice v aktuálním řazení",

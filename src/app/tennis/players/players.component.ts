@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
+import { NavigationStart, Router, RouterLink } from '@angular/router';
+import { NgbDatepickerModule, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { StaticArchivesService } from '../../core/services/static-archives.service';
+import { PlayerPeakWitnessService, type PlayerPeakWitness } from '../../core/services/player-peak-witness.service';
+import { AuthService } from '../../core/services/auth.service';
 import { PlayerIndex } from '../../core/models/tennis.model';
 import {
   DEFAULT_PLAYER_FILTER,
@@ -18,7 +20,7 @@ import { BrowseMemoryService, BrowseScroll, BrowseVisit } from '../../core/servi
 import { FilterUndoService } from '../../core/services/filter-undo.service';
 import { ReadRecoveryService } from '../../core/services/read-recovery.service';
 import { ViewRecoveryActionsComponent } from '../../shared/ui/view-recovery-actions/view-recovery-actions.component';
-import { Subscription } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 
 type PlayerBrowseState = Pick<PlayersComponent, 'currentPage' | 'pageSize' | 'searchTerm' | 'playerFilter' | 'sortField' | 'sortDirection'>;
 
@@ -36,6 +38,7 @@ const PLAYER_PAGE_SIZE_STORAGE_KEY = 'bonzobyte.players.page-size.v1';
     FormsModule,
     RouterLink,
     NgbDatepickerModule,
+    NgbTooltip,
     PlayerModalComponent,
     PlayerFilterModalComponent
   ],
@@ -86,6 +89,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   // ESC close
   private escHandler = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
+      this.cancelPeak();
       if (this.selectedPlayer) this.closePlayerModal();
       if (this.showFilterModal) this.closeFilterModal();
     }
@@ -97,8 +101,21 @@ export class PlayersComponent implements OnInit, OnDestroy {
   private pendingScroll: BrowseScroll | null = null;
   private cancelScrollRestore?: () => void;
   private browseLoaded = false;
+  // Only short-lived results for this account and index row, never the history archives.
+  peakResults = new WeakMap<PlayerIndex, { witness: PlayerPeakWitness | null; expires: number }>();
+  peakError?: PlayerIndex;
+  private hoverPeak?: { player: PlayerIndex; timer: ReturnType<typeof setTimeout> };
+  pendingPeak?: { player: PlayerIndex; subscription: Subscription; opener: EventTarget | null };
+  private openingPeak?: number;
+  private readonly peakContext = new Subscription();
+  // Touch browsers need not focus tapped buttons. A later tap elsewhere still revokes navigation.
+  private readonly cancelOutsidePeak = (event: PointerEvent) => {
+    const opener = this.pendingPeak?.opener;
+    if (opener && !event.composedPath().includes(opener)) this.cancelPeak();
+  };
 
   constructor(private archives: StaticArchivesService, public regional: RegionalSettingsService,
+    private peaks: PlayerPeakWitnessService, private router: Router, private auth: AuthService,
     private browseMemory: BrowseMemoryService = new BrowseMemoryService(),
     private hostElement: ElementRef<HTMLElement> = new ElementRef(document.createElement('div')),
     @Optional() @Inject(FilterUndoService) private filterUndo: FilterUndoService | null = null,
@@ -126,6 +143,13 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.peakContext.add(this.router.events.subscribe(event => { if (event instanceof NavigationStart) this.cancelPeak(); }));
+    this.peakContext.add(this.auth.user$.subscribe(() => {
+      this.peakError = this.pendingPeak?.player;
+      this.cancelPeak();
+      this.peakResults = new WeakMap();
+    }));
+    document.addEventListener('pointerdown', this.cancelOutsidePeak, true);
     this.releaseReadRecovery = this.recovery?.register(this, () => this.retryRead());
     document.addEventListener('keydown', this.escHandler);
     this.restorePageSize();
@@ -175,6 +199,9 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelPeak();
+    this.peakContext.unsubscribe();
+    document.removeEventListener('pointerdown', this.cancelOutsidePeak, true);
     this.releaseReadRecovery?.();
     this.filterUndo?.cancel(this);
     if (this.browseLoaded) this.browseMemory.remember('players', this.browseState(), this.hostElement.nativeElement);
@@ -278,6 +305,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   openFilterModal(): void {
+    this.cancelPeak();
     this.showFilterModal = true;
   }
 
@@ -318,6 +346,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   openPlayerModal(player: PlayerIndex): void {
+    this.cancelPeak();
     this.selectedPlayer = player;
   }
 
@@ -325,9 +354,87 @@ export class PlayersComponent implements OnInit, OnDestroy {
     this.selectedPlayer = null;
   }
 
+  canInspectPeak(p: PlayerIndex): boolean {
+    return Number.isFinite(p.peakTsMean) && Number.isSafeInteger(p.playerTPId) && p.playerTPId > 0 &&
+      (p.tournamentTypeId === 1 || p.tournamentTypeId === 2);
+  }
+
+  peakHint(p: PlayerIndex): string {
+    const witness = this.peakResults.get(p)?.witness;
+    if (witness) return this.regional.text('catalog.peakOpponent', { name: witness.opponentName });
+    return this.regional.text(witness === null ? 'catalog.peakMatchMissing' :
+      this.peakError === p ? 'matchLink.unavailable' :
+      this.pendingPeak?.player === p || this.hoverPeak?.player === p ? 'matchLink.loading' : 'matchLink.openDetails');
+  }
+
+  private cachedPeak(p: PlayerIndex) {
+    const result = this.peakResults.get(p);
+    if (result && result.expires <= Date.now()) this.peakResults.delete(p);
+    return this.peakResults.get(p)?.witness;
+  }
+
+  hoverOnPeak(p: PlayerIndex): void {
+    this.clearPeakDwell();
+    if (this.cachedPeak(p) !== undefined || this.pendingPeak?.player === p) return;
+    this.hoverPeak = { player: p, timer: setTimeout(() => this.inspectPeak(p), 200) };
+  }
+
+  leavePeak(p: PlayerIndex, button: HTMLButtonElement, blur: boolean): void {
+    if (this.hoverPeak?.player === p) this.clearPeakDwell();
+    if (this.pendingPeak?.player === p && (blur || (!this.pendingPeak.opener && document.activeElement !== button))) this.cancelPeak();
+  }
+
+  inspectPeak(p: PlayerIndex, activation?: Event): void {
+    activation?.stopPropagation();
+    this.clearPeakDwell();
+    if (this.pendingPeak?.player === p) {
+      if (activation) this.pendingPeak.opener = activation.currentTarget;
+      return;
+    }
+    this.cancelPeak();
+    const known = this.cachedPeak(p);
+    if (known !== undefined) {
+      if (activation && known) this.openPeak(known);
+      return;
+    }
+    this.peakError = undefined;
+    // Install ownership before subscribing: even a cached response may emit synchronously.
+    const pending = { player: p, subscription: new Subscription(), opener: activation?.currentTarget ?? null };
+    this.pendingPeak = pending;
+    pending.subscription.add(this.peaks.resolve(p).pipe(take(1)).subscribe({
+      next: witness => {
+        this.pendingPeak = undefined;
+        this.peakResults.set(p, { witness, expires: Date.now() + 60_000 });
+        if (pending.opener && witness) this.openPeak(witness);
+      },
+      error: () => { this.pendingPeak = undefined; this.peakError = p; }
+    }));
+  }
+
+  private openPeak(witness: PlayerPeakWitness): void {
+    const id = witness.matchId;
+    if (this.openingPeak === id) return;
+    this.openingPeak = id;
+    void this.router.navigate(['/matches/id', id], { queryParams: { view: 'details' } }).finally(() => {
+      if (this.openingPeak === id) this.openingPeak = undefined;
+    });
+  }
+
+  private clearPeakDwell(): void {
+    if (this.hoverPeak) clearTimeout(this.hoverPeak.timer);
+    this.hoverPeak = undefined;
+  }
+
+  private cancelPeak(): void {
+    this.clearPeakDwell();
+    this.pendingPeak?.subscription.unsubscribe();
+    this.pendingPeak = undefined;
+  }
+
   // ---------- pipeline: filter -> sort -> paginate ----------
 
   private rebuildView(): void {
+    this.cancelPeak();
     const filtered = this.applyFilter(this.allPlayers);
     const sorted = this.applySort(filtered);
 

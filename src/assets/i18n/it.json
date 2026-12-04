@@ -989,6 +989,8 @@
     "indoors": "Al coperto"
   },
   "catalog": {
+    "peakOpponent": "Contro: {{name}}",
+    "peakMatchMissing": "Nessun incontro verificato per questo picco.",
     "rows": "Righe",
     "page": "Numero pagina",
     "position": "Posizione nell’ordinamento attuale",

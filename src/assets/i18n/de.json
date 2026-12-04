@@ -1604,6 +1604,8 @@
     "pending": "Ausstehend"
   },
   "catalog": {
+    "peakOpponent": "Gegen: {{name}}",
+    "peakMatchMissing": "Für diesen Höchstwert ist kein Match bestätigt.",
     "rows": "Zeilen",
     "page": "Seitennummer",
     "position": "Position in der aktuellen Sortierung",

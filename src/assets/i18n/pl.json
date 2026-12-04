@@ -989,6 +989,8 @@
     "indoors": "W hali"
   },
   "catalog": {
+    "peakOpponent": "Przeciwnik: {{name}}",
+    "peakMatchMissing": "Brak potwierdzonego meczu dla tego maksimum.",
     "rows": "Wiersze",
     "page": "Numer strony",
     "position": "Pozycja w bieżącym sortowaniu",

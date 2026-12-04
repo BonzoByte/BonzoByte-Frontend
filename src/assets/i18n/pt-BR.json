@@ -884,6 +884,8 @@
     "indoors": "Coberto"
   },
   "catalog": {
+    "peakOpponent": "Adversário: {{name}}",
+    "peakMatchMissing": "Não há partida verificada para este pico.",
     "rows": "Linhas",
     "page": "Número da página",
     "position": "Posição na ordenação atual",

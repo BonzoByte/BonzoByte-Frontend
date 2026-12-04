@@ -884,6 +884,8 @@
     "indoors": "屋内"
   },
   "catalog": {
+    "peakOpponent": "対戦相手：{{name}}",
+    "peakMatchMissing": "この最高値に対応する試合は確認できていません。",
     "rows": "行数",
     "page": "ページ番号",
     "position": "現在の並び順での位置",

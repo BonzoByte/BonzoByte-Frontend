@@ -989,6 +989,8 @@
     "indoors": "V dvorani"
   },
   "catalog": {
+    "peakOpponent": "Nasprotnik: {{name}}",
+    "peakMatchMissing": "Za to najvišjo oceno ni potrjenega dvoboja.",
     "rows": "Vrstice",
     "page": "Številka strani",
     "position": "Položaj v trenutnem vrstnem redu",

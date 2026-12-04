@@ -1604,6 +1604,8 @@
     "pending": "Na čekanju"
   },
   "catalog": {
+    "peakOpponent": "Protivnik: {{name}}",
+    "peakMatchMissing": "Nema potvrđenog meča za ovaj vrhunac.",
     "rows": "Redova",
     "page": "Broj stranice",
     "position": "Položaj u trenutnom poretku",
