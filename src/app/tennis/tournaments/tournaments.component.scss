@@ -174,6 +174,12 @@
 .tournaments-directory-table .tournament-name { white-space: nowrap; }
 .tournaments-directory-table td.tournament-name { text-align: left; }
 
+.tournaments-directory-table .match-strength-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .matches-page-wrapper {
     height: calc(100dvh - var(--header-h) - var(--datebar-h) - var(--footer-h));
     min-height: 0;

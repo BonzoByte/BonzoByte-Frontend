@@ -198,23 +198,8 @@
               <!-- DateOfLastMatch -->
               <td class="col-center">{{ regional.matchDateTime(t.dateOfLastMatch, undefined, true) }}</td>
 
-              <!-- Avg match strength -> stars -->
-              <td class="col-center strength-cell"
-                [title]="t.averageMatchStrength != null ? ('catalog.stat' | translate:{ label: ('details.avgStrength' | translate), value: formatNum(t.averageMatchStrength, 2) }) : ''">
-                <span class="stars" *ngIf="t.averageMatchStrength != null">
-                  <span *ngFor="let s of stars" class="star"
-                    [ngClass]="starClass(s, getStrengthStars(t.averageMatchStrength))"></span>
-                </span>
-              </td>
-
-              <!-- Peak match strength -> stars -->
-              <td class="col-center strength-cell"
-                [title]="t.peakMatchStrength != null ? ('catalog.stat' | translate:{ label: ('details.peakStrength' | translate), value: formatNum(t.peakMatchStrength, 2) }) : ''">
-                <span class="stars" *ngIf="t.peakMatchStrength != null">
-                  <span *ngFor="let s of stars" class="star"
-                    [ngClass]="starClass(s, getStrengthStars(t.peakMatchStrength))"></span>
-                </span>
-              </td>
+              <td class="match-strength-value">{{ regional.number(t.averageMatchStrength, 2) || '—' }}</td>
+              <td class="match-strength-value">{{ regional.number(t.peakMatchStrength, 2) || '—' }}</td>
 
               <!-- Details -->
               <td class="col-center details-cell">
