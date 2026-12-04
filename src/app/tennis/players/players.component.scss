@@ -66,11 +66,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.players-page .match-table .col-player {
-    min-width: 294px !important;
-    max-width: 294px !important;
-}
-
 .players-page .match-table .ts-value {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -138,6 +133,7 @@
 
 .players-page .match-table {
     flex: 0 0 auto;
+    width: max-content;
     max-width: none;
     margin-right: auto;
     margin-left: auto;
