@@ -281,6 +281,13 @@ export class PlayersComponent implements OnInit, OnDestroy {
     this.showFilterModal = true;
   }
 
+  readonly tourOptions = ['all', 'atp', 'wta'] as const;
+  get quickTourFilter() { return this.playerFilter.tour ?? 'all'; }
+
+  setQuickTourFilter(tour: typeof this.tourOptions[number]): void {
+    if (this.quickTourFilter !== tour) this.applyPlayerFilter({ ...this.playerFilter, tour });
+  }
+
   closeFilterModal(): void {
     this.showFilterModal = false;
   }
@@ -340,8 +347,10 @@ export class PlayersComponent implements OnInit, OnDestroy {
   private applyFilter(rows: PlayerIndex[]): PlayerIndex[] {
     const q = this.searchTerm.trim().toLowerCase();
     const activityCutoff = this.activityCutoffMs(this.playerFilter.activityMonths);
+    const tourId = this.quickTourFilter === 'atp' ? 1 : this.quickTourFilter === 'wta' ? 2 : null;
 
     return rows.filter(player => {
+      if (tourId !== null && player.tournamentTypeId !== tourId) return false;
       if (q) {
         const name = (player.playerName ?? '').toLowerCase();
         const country = (player.countryFull ?? '').toLowerCase();
@@ -368,7 +377,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   private countActiveFilters(filter: PlayerFilterState): number {
-    return Number(!!filter.countryISO3)
+    return Number((filter.tour ?? 'all') !== 'all') + Number(!!filter.countryISO3)
       + Number(filter.minimumMatches > 0)
       + Number(filter.tsAvailability !== 'all')
       + Number(filter.activityMonths != null);

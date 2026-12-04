@@ -15,6 +15,12 @@
             </select>
           </label>
         </div>
+        <div class="players-tour-switch" role="group" [attr.aria-label]="'matchGrid.quickTour' | translate">
+          <button *ngFor="let tour of tourOptions" type="button" [disabled]="loading"
+            [attr.aria-pressed]="quickTourFilter === tour" (click)="setQuickTourFilter(tour)">
+            {{ tour === 'all' ? ('common.all' | translate) : (tour | uppercase) }}
+          </button>
+        </div>
       </div>
 
       <div class="pagination-center-wrapper">

@@ -21,6 +21,7 @@ export interface Player {
 export interface PlayerIndex {
   playerTPId: number;
   playerName: string | null;
+  tournamentTypeId?: number | null;  // 1 = ATP, 2 = WTA; older indexes may omit it.
 
   countryTPId?: number | null;
   countryISO3?: string | null;

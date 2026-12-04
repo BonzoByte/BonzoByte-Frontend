@@ -8,6 +8,7 @@ import { BbModalShellComponent } from '../../../shared/ui/bb-modal-shell.compone
 export type PlayerTsAvailability = 'all' | 'with' | 'without';
 
 export interface PlayerFilterState {
+  tour?: 'all' | 'atp' | 'wta';
   countryISO3: string;
   minimumMatches: number;
   tsAvailability: PlayerTsAvailability;
@@ -20,6 +21,7 @@ export interface PlayerCountryOption {
 }
 
 export const DEFAULT_PLAYER_FILTER: PlayerFilterState = {
+  tour: 'all',
   countryISO3: '',
   minimumMatches: 0,
   tsAvailability: 'all',

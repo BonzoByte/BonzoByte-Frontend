@@ -13,6 +13,50 @@
     vertical-align: middle;
 }
 
+.players-page .date-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.players-tour-switch {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: 1px solid var(--bb-control-border);
+    border-radius: 999px;
+    background: var(--bb-control-bg);
+    color: var(--bb-control-text);
+}
+.players-tour-switch button {
+    min-height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: .75;
+}
+.players-tour-switch button[aria-pressed="true"] {
+    background: var(--bb-control-border);
+    box-shadow: inset 0 0 0 1px var(--bb-control-border);
+    opacity: 1;
+}
+.players-tour-switch button:hover { opacity: 1; }
+.players-tour-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+@media (max-width: 800px) {
+    .players-page .date-nav-sticky { grid-template-columns: auto minmax(0, 1fr); }
+    .players-page .date-nav-sticky .date-left { display: flex; grid-area: 1 / 1; }
+    .players-page .date-left .catalog-result-meta { display: none; }
+    .players-page .date-nav-sticky .pagination-center-wrapper { grid-area: 1 / 2; gap: 4px; }
+    .players-page .date-nav-sticky .date-right { grid-column: 1 / -1; }
+    .players-tour-switch button { padding: 0 7px; }
+}
+
 .players-page .match-table .col-rank {
     width: 52px !important;
     min-width: 52px !important;

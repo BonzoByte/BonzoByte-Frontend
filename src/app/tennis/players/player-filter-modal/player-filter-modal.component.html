@@ -1,5 +1,14 @@
 <app-bb-modal-shell [title]="'catalog.playerFilter' | translate" [closeLabel]="'common.close' | translate" modalClass="bb-filter-modal bb-catalog-filter-modal" (closed)="close()">
   <div class="bb-section">
+    <label class="bb-section-head" for="player-filter-tour"><span class="bb-section-title">{{ 'matchGrid.quickTour' | translate }}</span></label>
+    <select id="player-filter-tour" class="bb-filter-select" [(ngModel)]="draft.tour">
+      <option value="all">{{ 'common.all' | translate }}</option>
+      <option value="atp">ATP</option>
+      <option value="wta">WTA</option>
+    </select>
+  </div>
+  <div class="bb-hr"></div>
+  <div class="bb-section">
     <div class="bb-section-head"><span class="bb-section-title">{{ 'details.country' | translate }}</span></div>
     <select class="bb-filter-select" [(ngModel)]="draft.countryISO3" [attr.aria-label]="'catalog.playerCountry' | translate">
       <option value="">{{ 'catalog.allCountries' | translate }}</option>
