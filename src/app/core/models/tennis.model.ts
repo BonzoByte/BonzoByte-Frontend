@@ -42,6 +42,8 @@ export interface PlayerIndex {
   averageTSMean?: number | null;
   peakTsMean?: number | null;
   currentTsMean?: number | null;
+  /** Count of producer-ordered global Match observations, including publication holds. */
+  ratingHistoryMatches?: number | null;
   totalMatches?: number | null;
   finishedMatches?: number | null;
   numberOfMatches?: number | null;

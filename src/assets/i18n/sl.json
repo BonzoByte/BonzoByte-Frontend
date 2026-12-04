@@ -989,6 +989,7 @@
     "indoors": "V dvorani"
   },
   "catalog": {
+    "latestMatchMissing": "Za to zadnjo oceno ni potrjenega dvoboja.",
     "peakOpponent": "Nasprotnik: {{name}}",
     "peakMatchMissing": "Za to najvišjo oceno ni potrjenega dvoboja.",
     "rows": "Vrstice",

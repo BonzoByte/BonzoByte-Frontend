@@ -989,6 +989,7 @@
     "indoors": "W hali"
   },
   "catalog": {
+    "latestMatchMissing": "Brak potwierdzonego meczu dla tej ostatniej oceny.",
     "peakOpponent": "Przeciwnik: {{name}}",
     "peakMatchMissing": "Brak potwierdzonego meczu dla tego maksimum.",
     "rows": "Wiersze",

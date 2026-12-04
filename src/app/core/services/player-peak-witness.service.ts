@@ -9,7 +9,8 @@ import type { PlayerIndex } from '../models/tennis.model';
 import { AuthService } from './auth.service';
 import { StaticArchivesService } from './static-archives.service';
 
-type PlayerPeak = Pick<PlayerIndex,'playerTPId'|'tournamentTypeId'|'peakTsMean'>;
+type PlayerRating = Pick<PlayerIndex,'playerTPId'|'tournamentTypeId'|'peakTsMean'|'currentTsMean'>;
+export type PlayerWitnessKind = 'peak'|'latest';
 export interface PlayerPeakWitness {
   matchId:number; matchTPId:number; dateTime:string;
   player1Name:string; player2Name:string; opponentName:string;
@@ -23,7 +24,7 @@ const digest=(v:unknown):v is string=>typeof v==='string' && /^[a-f0-9]{64}$/.te
 const retry=():never=>{throw new Error('PEAK_SOURCE_CHANGED_OR_UNAVAILABLE');};
 
 /** Global Match POST points include explicit publication holds. Never choose a lesser available point. */
-export function exactPeakPoints(player:PlayerPeak,history:unknown):Point[] {
+export function exactPeakPoints(player:PlayerRating,history:unknown):Point[] {
   if (!object(history)||history['p']!==player.playerTPId||!object(history['s'])) return [];
   const series=history['s']['M_ALL'], peak=player.peakTsMean;
   if (!Array.isArray(series)||typeof peak!=='number'||!Number.isFinite(peak)) return [];
@@ -40,8 +41,25 @@ export function exactPeakPoints(player:PlayerPeak,history:unknown):Point[] {
   return [...exact].filter(([tp])=>!ambiguous.has(tp)).map(([tp,day])=>({tp,day})).sort((a,b)=>a.tp-b.tp);
 }
 
-/** Return the first *published* exact tie, by numeric match TP. Never treat TP as canonical ID. */
-export function joinPeak(player:PlayerPeak,points:readonly Point[],members:unknown):PlayerPeakWitness|null {
+/** Latest is positional. Never sort the history or search backwards for a matching/public score. */
+function latestPoint(player:PlayerRating,history:unknown,expectedCount:unknown):Point[] {
+  if (!object(history)||history['p']!==player.playerTPId||!object(history['s'])||!id(expectedCount)) return [];
+  const series=history['s']['M_ALL'];
+  if (!Array.isArray(series)||series.length!==expectedCount) return [];
+  const last:unknown=series[series.length-1];
+  if (!object(last)||!id(last['m'])||!Number.isFinite(player.currentTsMean)||last['t']!==player.currentTsMean||
+      typeof last['d']!=='string') return [];
+  const day=sourceCalendarDate(last['d']);
+  if (!day) return [];
+  // A contradictory claim on this exact TP makes the terminal identity ambiguous.
+  for (const p of series) {
+    if (object(p)&&p['m']===last['m']&&(p['d']!==last['d']||p['t']!==last['t'])) return [];
+  }
+  return [{tp:last['m'],day}];
+}
+
+/** Verify the supplied candidates against public membership. Latest supplies at most one. */
+export function joinPeak(player:PlayerRating,points:readonly Point[],members:unknown):PlayerPeakWitness|null {
   if (!Array.isArray(members)) return null;
   const byTP=new Map<number,Row[]>(),owner=new Map<number,unknown>();
   const wanted=new Set(points.map(p=>p.tp));
@@ -73,12 +91,15 @@ export function joinPeak(player:PlayerPeak,points:readonly Point[],members:unkno
 @Injectable({providedIn:'root'})
 export class PlayerPeakWitnessService {
   constructor(private http:HttpClient,private archives:StaticArchivesService,private auth:AuthService){}
-  resolve(player:PlayerPeak):Observable<PlayerPeakWitness|null>{
+  resolve(player:PlayerRating,kind:PlayerWitnessKind='peak'):Observable<PlayerPeakWitness|null>{
     return defer(()=>{
+      const field=kind==='latest'?'currentTsMean':'peakTsMean';
       if(!player||!id(player.playerTPId)||![1,2].includes(player.tournamentTypeId??0)||
-         !Number.isFinite(player.peakTsMean)||environment.archivesMode!=='api')return of(null);
-      const version=this.archives.playerPeakIndexSource(player);
-      if(!digest(version))return retry();
+         (kind!=='peak'&&kind!=='latest')||!Number.isFinite(player[field])||environment.archivesMode!=='api')return of(null);
+      const source=this.archives.playerRatingIndexSource(player,field);
+      if(!source||!digest(source.version))return retry();
+      const {version,ratingHistoryMatches}=source;
+      if(kind==='latest'&&!id(ratingHistoryMatches))return of(null);
       const user=this.auth.getUser(),base=environment.apiBase;
       // Re-read the tiny pointer: a newer Rally head can legitimately carry the same player index.
       // No cached list or alternative unguarded endpoint on an error, and no credentials in URLs.
@@ -92,7 +113,7 @@ export class PlayerPeakWitnessService {
               return decodeArchiveJson<unknown>(r.body,brotliDecompress);
             }));
           return read('ts').pipe(switchMap(raw=>{
-            const exact=exactPeakPoints(player,raw);
+            const exact=kind==='latest'?latestPoint(player,raw,ratingHistoryMatches):exactPeakPoints(player,raw);
             if(!exact.length)return of(null);
             return read('matches').pipe(map(rows=>joinPeak(player,exact,rows)));
           }));

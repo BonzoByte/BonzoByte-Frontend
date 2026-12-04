@@ -135,26 +135,28 @@
 
               <td class="col-birth col-center">{{ formatDateMaybe(p.playerBirthDate) }}</td>
               <td class="ts-value">{{ regional.number(p.averageTSMean, 2) || '—' }}</td>
-              <td class="ts-value">
-                @let value = regional.number(p.peakTsMean, 2) || '—';
-                @if (canInspectPeak(p)) {
-                  @let result = peakResults.get(p);
-                  @let missing = result && result.witness === null;
-                  <ng-template #peakTip><span aria-live="polite">{{ peakHint(p) }}</span></ng-template>
-                  <button #peakButton #tip="ngbTooltip" type="button" class="player-peak-button"
-                    [ngbTooltip]="peakTip" container="body" tooltipClass="player-peak-tooltip" autoClose="outside"
-                    [attr.aria-busy]="pendingPeak?.player === p ? 'true' : null"
-                    [attr.aria-disabled]="missing ? 'true' : null"
-                    [attr.aria-label]="('catalog.peakTs' | translate) + ': ' + value + ' — ' + (p.playerName || '') + '. ' +
-                      (missing ? peakHint(p) : ('matchLink.openDetails' | translate) + (result?.witness ? '. ' + peakHint(p) : ''))"
-                    (mouseenter)="hoverOnPeak(p)" (mouseleave)="leavePeak(p, peakButton, false)"
-                    (focus)="inspectPeak(p)" (blur)="leavePeak(p, peakButton, true)"
-                    (click)="tip.open(); inspectPeak(p, $event)">{{ value }}</button>
-                } @else {
-                  {{ value }}
-                }
-              </td>
-              <td class="ts-value">{{ regional.number(p.currentTsMean, 2) || '—' }}</td>
+              @for (kind of ratingKinds; track kind) {
+                <td class="ts-value">
+                  @let peak = kind === 'peak';
+                  @let value = regional.number(peak ? p.peakTsMean : p.currentTsMean, 2) || '—';
+                  @if (canInspectRating(p, kind)) {
+                    @let result = ratingResults[kind].get(p);
+                    @let missing = result && result.witness === null;
+                    <ng-template #ratingTip><span aria-live="polite">{{ ratingHint(p, kind) }}</span></ng-template>
+                    <button #button #tip="ngbTooltip" type="button" [class]="peak ? 'player-peak-button' : 'player-latest-button'"
+                      [ngbTooltip]="ratingTip" container="body" [tooltipClass]="peak ? 'player-peak-tooltip' : 'player-latest-tooltip'" autoClose="outside"
+                      [attr.aria-busy]="isReadingRating(p, kind) ? 'true' : null"
+                      [attr.aria-disabled]="missing ? 'true' : null"
+                      [attr.aria-label]="((peak ? 'catalog.peakTs' : 'catalog.latestTs') | translate) + ': ' + value + ' — ' + (p.playerName || '') + '. ' +
+                        (missing ? ratingHint(p, kind) : ('matchLink.openDetails' | translate) + (result?.witness ? '. ' + ratingHint(p, kind) : ''))"
+                      (mouseenter)="hoverOnRating(p, kind)" (mouseleave)="leaveRating(p, kind, button, false)"
+                      (focus)="inspectRating(p, kind)" (blur)="leaveRating(p, kind, button, true)"
+                      (click)="tip.open(); inspectRating(p, kind, $event)">{{ value }}</button>
+                  } @else {
+                    {{ value }}
+                  }
+                </td>
+              }
               <td class="col-last col-center">{{ (p.totalMatches ?? p.numberOfMatches) == null ? '' : formatInteger(p.totalMatches ?? p.numberOfMatches ?? 0) }}</td>
               <td class="col-win-pct">{{ formatWinPct(p.winPercentage) }}</td>
               <td class="col-last col-center">{{ regional.matchDateTime(p.dateOfLastMatch, undefined, true) }}</td>

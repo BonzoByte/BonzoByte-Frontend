@@ -884,6 +884,7 @@
     "indoors": "Coberto"
   },
   "catalog": {
+    "latestMatchMissing": "Não há partida verificada para esta última pontuação.",
     "peakOpponent": "Adversário: {{name}}",
     "peakMatchMissing": "Não há partida verificada para este pico.",
     "rows": "Linhas",

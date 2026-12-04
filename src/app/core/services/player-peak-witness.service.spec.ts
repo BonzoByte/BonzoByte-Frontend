@@ -58,12 +58,13 @@ describe('Player Peak: exact POST global Match/public admission',()=>{
 describe('PlayerPeakWitnessService: lazy, release-bound public requests',()=>{
   const version='a'.repeat(64),old='b'.repeat(64),current='c'.repeat(64),root='/api/archives/players';
   let svc:PlayerPeakWitnessService,http:HttpTestingController,user:object|null;
+  let publishedCount:number|null|undefined;
   const ptr=(ver=version)=>({players:{version:ver,url:'players.rally.'+ver.slice(0,16)+'.br'}});
   const headers=(stamp=current)=>({'X-BB-Release':stamp});
   beforeEach(()=>{
-    user=null;
+    user=null;publishedCount=2;
     TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),
-      {provide:StaticArchivesService,useValue:{playerPeakIndexSource:()=>version}},
+      {provide:StaticArchivesService,useValue:{playerRatingIndexSource:()=>({version,ratingHistoryMatches:publishedCount})}},
       {provide:AuthService,useValue:{getUser:()=>user}}]});
     http=TestBed.inject(HttpTestingController);svc=TestBed.inject(PlayerPeakWitnessService);
   });
@@ -89,6 +90,70 @@ describe('PlayerPeakWitnessService: lazy, release-bound public requests',()=>{
     http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point())),{headers:headers()});
     http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(tp-1,mid-1)]),{headers:headers()});
     expect(result).toBeNull();http.expectNone(()=>true);
+  });
+  const latest={...player,currentTsMean:32.50002};
+  const lastTP=tp-10,lastID=mid-10;
+  function startLatest(){
+    let result:PlayerPeakWitness|null|undefined;
+    svc.resolve(latest,'latest').subscribe(v=>result=v);
+    http.expectOne(root+'/manifest').flush(ptr(),{headers:headers()});
+    return ()=>result;
+  }
+  it('uses the producer tail, not maximum date, largest TP, highest rating, winning side or membership order',()=>{
+    const result=startLatest();
+    const later={...point(),d:'2026-06-08'};
+    http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(later,point(lastTP,latest.currentTsMean))),{headers:headers()});
+    const last={...row(lastTP,lastID),l13:77,l14:'Opponent',l20:player.playerTPId,l21:'Player',l27:'2:0'};
+    http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([last,{...row(),l02:later.d}]),{headers:headers()});
+    expect(result()).toEqual({matchId:lastID,matchTPId:lastTP,dateTime:dt,player1Name:'Opponent',player2Name:'Player',opponentName:'Opponent'});
+  });
+  it('never substitutes an earlier equal public rating for a missing, held, locked, ineligible or ambiguous final match',()=>{
+    const last=row(lastTP,lastID);
+    for (const finalRows of [[],[{...last,l03:false}],[{...last,l40:false}],[{...last,locked:true}],
+        [{...last,l38:'Quarantined'}],[{...last,l44:null}],[{...last,l10:'WTA'}],[{...last,l13:1234}],
+        [{...last,l02:'2025-01-01'}],[last,{...last,l44:lastID+1}],[last,row(tp+1,lastID)]]){
+      const result=startLatest();
+      http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point(tp,latest.currentTsMean),point(lastTP,latest.currentTsMean))),{headers:headers()});
+      http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(),...finalRows]),{headers:headers()});
+      expect(result()).withContext(JSON.stringify(finalRows)).toBeNull();
+    }
+  });
+  it('does not request membership for a truncated, invalid, wrong-player or inexact tail even if an earlier point matches',()=>{
+    const equal=point(tp,latest.currentTsMean),lower=point(lastTP,32.50001);
+    expect(equal.t.toFixed(2)).toBe(lower.t.toFixed(2));
+    for(const history of [series(equal,lower),series(equal),series(),{...series(equal,equal),p:1234},
+      {p:player.playerTPId,s:{M_S1:[equal,equal]}},series(equal,{...equal,m:0}),series(equal,{...equal,d:'broken'}),
+      series(point(tp,33),equal),{p:player.playerTPId,s:{M_ALL:[equal,null]}}]){
+      const result=startLatest();
+      http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(history),{headers:headers()});
+      expect(result()).toBeNull();http.expectNone(root+'/matches/'+player.playerTPId);
+    }
+  });
+  it('requires a published current rating and positive producer count, but peak requires neither',()=>{
+    for(const count of [0,null,undefined,-1,1.2]){
+      publishedCount=count;svc.resolve(latest,'latest').subscribe(r=>expect(r).toBeNull());
+    }
+    publishedCount=2;
+    for(const currentTsMean of [undefined,null,NaN])svc.resolve({...player,currentTsMean},'latest').subscribe(r=>expect(r).toBeNull());
+    http.expectNone(()=>true);
+    publishedCount=undefined;
+    svc.resolve(player,'peak').subscribe(r=>expect(r?.matchId).toBe(mid));
+    http.expectOne(root+'/manifest').flush(ptr(),{headers:headers()});
+    http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point())),{headers:headers()});
+    http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row()]),{headers:headers()});
+  });
+  it('latest refuses mixed TS/membership generations and can be retried on a new intent',()=>{
+    const err=jasmine.createSpy('retry');
+    svc.resolve(latest,'latest').subscribe({next:()=>fail('mixed releases must not link'),error:err});
+    http.expectOne(root+'/manifest').flush(ptr(),{headers:headers()});
+    const history=buffer(series(point(),point(lastTP,latest.currentTsMean)));
+    http.expectOne(root+'/ts/'+player.playerTPId).flush(history,{headers:headers()});
+    http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(lastTP,lastID)]),{headers:headers(old)});
+    expect(err).toHaveBeenCalledTimes(1);
+    const result=startLatest();
+    http.expectOne(root+'/ts/'+player.playerTPId).flush(history,{headers:headers()});
+    http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(lastTP,lastID)]),{headers:headers()});
+    expect(result()?.matchId).toBe(lastID);
   });
   it('allows a new intent after 403/404/503, account drift, missing headers, a changed index or mixed releases',()=>{
     const err=jasmine.createSpy('retry');
@@ -120,13 +185,21 @@ describe('Open player directory across Rally releases',()=>{
     const old={'X-BB-Release':'1'.repeat(64)},fresh={'X-BB-Release':'2'.repeat(64)};
     archives.getPlayersIndex().subscribe();
     http.expectOne(root+'/manifest').flush(ptr,{headers:old});
-    http.expectOne(root+'/index/'+file).flush(buffer([player]),{headers:old});
+    const indexed={...player,currentTsMean:0,ratingHistoryMatches:2};
+    http.expectOne(root+'/index/'+file).flush(buffer([indexed]),{headers:old});
     expect(archives.playerPeakIndexSource({...player,peakTsMean:12})).toBeNull();
     let result:PlayerPeakWitness|null|undefined;
     resolver.resolve(player).subscribe(v=>result=v);
     http.expectOne(root+'/manifest').flush(ptr,{headers:fresh});
     http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point())),{headers:fresh});
     http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row()]),{headers:fresh});
-    expect(result?.matchId).toBe(mid);http.verify();
+    expect(result?.matchId).toBe(mid);
+    expect(archives.playerRatingIndexSource({...indexed,currentTsMean:0.00001},'currentTsMean')).toBeNull();
+    let latestID:number|undefined;
+    resolver.resolve({...indexed,peakTsMean:null},'latest').subscribe(v=>latestID=v?.matchId);
+    http.expectOne(root+'/manifest').flush(ptr,{headers:fresh});
+    http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point(),point(tp+1,0))),{headers:fresh});
+    http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(tp+1,mid+1)]),{headers:fresh});
+    expect(latestID).toBe(mid+1);http.verify();
   });
 });

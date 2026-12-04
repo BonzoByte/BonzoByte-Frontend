@@ -72,7 +72,7 @@
     white-space: nowrap;
 }
 
-.players-page .player-peak-button {
+.players-page :is(.player-peak-button, .player-latest-button) {
     min-width: 24px;
     min-height: 24px;
     padding: 0;
@@ -84,10 +84,10 @@
     text-underline-offset: 3px;
     cursor: pointer;
 }
-.players-page .player-peak-button[aria-disabled="true"] { color: inherit; text-decoration: none; cursor: default; }
-.players-page .player-peak-button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-.player-peak-tooltip { z-index: var(--z-header); }
-.player-peak-tooltip .tooltip-inner {
+.players-page :is(.player-peak-button, .player-latest-button)[aria-disabled="true"] { color: inherit; text-decoration: none; cursor: default; }
+.players-page :is(.player-peak-button, .player-latest-button):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+:is(.player-peak-tooltip, .player-latest-tooltip) { z-index: var(--z-header); }
+:is(.player-peak-tooltip, .player-latest-tooltip) .tooltip-inner {
     max-width: min(22rem, 90vw);
     padding: 5px 8px;
     border: 1px solid var(--bb-border-strong);

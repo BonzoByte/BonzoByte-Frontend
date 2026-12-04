@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { NgbDatepickerModule, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { StaticArchivesService } from '../../core/services/static-archives.service';
-import { PlayerPeakWitnessService, type PlayerPeakWitness } from '../../core/services/player-peak-witness.service';
+import { PlayerPeakWitnessService, type PlayerPeakWitness, type PlayerWitnessKind as RatingKind } from '../../core/services/player-peak-witness.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PlayerIndex } from '../../core/models/tennis.model';
 import {
@@ -23,6 +23,10 @@ import { ViewRecoveryActionsComponent } from '../../shared/ui/view-recovery-acti
 import { Subscription, take } from 'rxjs';
 
 type PlayerBrowseState = Pick<PlayersComponent, 'currentPage' | 'pageSize' | 'searchTerm' | 'playerFilter' | 'sortField' | 'sortDirection'>;
+type RatingCell = { player: PlayerIndex; kind: RatingKind };
+type RatingResult = { witness: PlayerPeakWitness | null; expires: number };
+const ratingCache = () => ({ peak: new WeakMap<PlayerIndex, RatingResult>(), latest: new WeakMap<PlayerIndex, RatingResult>() });
+const sameCell = (cell: RatingCell | undefined, player: PlayerIndex, kind: RatingKind) => cell?.player === player && cell.kind === kind;
 
 const PLAYER_PAGE_SIZE_STORAGE_KEY = 'bonzobyte.players.page-size.v1';
 
@@ -89,7 +93,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   // ESC close
   private escHandler = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-      this.cancelPeak();
+      this.cancelRating();
       if (this.selectedPlayer) this.closePlayerModal();
       if (this.showFilterModal) this.closeFilterModal();
     }
@@ -102,20 +106,21 @@ export class PlayersComponent implements OnInit, OnDestroy {
   private cancelScrollRestore?: () => void;
   private browseLoaded = false;
   // Only short-lived results for this account and index row, never the history archives.
-  peakResults = new WeakMap<PlayerIndex, { witness: PlayerPeakWitness | null; expires: number }>();
-  peakError?: PlayerIndex;
-  private hoverPeak?: { player: PlayerIndex; timer: ReturnType<typeof setTimeout> };
-  pendingPeak?: { player: PlayerIndex; subscription: Subscription; opener: EventTarget | null };
-  private openingPeak?: number;
-  private readonly peakContext = new Subscription();
+  readonly ratingKinds = ['peak', 'latest'] as const;
+  ratingResults = ratingCache();
+  private ratingError?: RatingCell;
+  private hoverRating?: RatingCell & { timer: ReturnType<typeof setTimeout> };
+  private pendingRating?: RatingCell & { subscription: Subscription; opener: EventTarget | null };
+  private openingMatch?: number;
+  private readonly ratingContext = new Subscription();
   // Touch browsers need not focus tapped buttons. A later tap elsewhere still revokes navigation.
-  private readonly cancelOutsidePeak = (event: PointerEvent) => {
-    const opener = this.pendingPeak?.opener;
-    if (opener && !event.composedPath().includes(opener)) this.cancelPeak();
+  private readonly cancelOutsideRating = (event: PointerEvent) => {
+    const opener = this.pendingRating?.opener;
+    if (opener && !event.composedPath().includes(opener)) this.cancelRating();
   };
 
   constructor(private archives: StaticArchivesService, public regional: RegionalSettingsService,
-    private peaks: PlayerPeakWitnessService, private router: Router, private auth: AuthService,
+    private witnesses: PlayerPeakWitnessService, private router: Router, private auth: AuthService,
     private browseMemory: BrowseMemoryService = new BrowseMemoryService(),
     private hostElement: ElementRef<HTMLElement> = new ElementRef(document.createElement('div')),
     @Optional() @Inject(FilterUndoService) private filterUndo: FilterUndoService | null = null,
@@ -143,13 +148,13 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.peakContext.add(this.router.events.subscribe(event => { if (event instanceof NavigationStart) this.cancelPeak(); }));
-    this.peakContext.add(this.auth.user$.subscribe(() => {
-      this.peakError = this.pendingPeak?.player;
-      this.cancelPeak();
-      this.peakResults = new WeakMap();
+    this.ratingContext.add(this.router.events.subscribe(event => { if (event instanceof NavigationStart) this.cancelRating(); }));
+    this.ratingContext.add(this.auth.user$.subscribe(() => {
+      this.ratingError = this.pendingRating && { player: this.pendingRating.player, kind: this.pendingRating.kind };
+      this.cancelRating();
+      this.ratingResults = ratingCache();
     }));
-    document.addEventListener('pointerdown', this.cancelOutsidePeak, true);
+    document.addEventListener('pointerdown', this.cancelOutsideRating, true);
     this.releaseReadRecovery = this.recovery?.register(this, () => this.retryRead());
     document.addEventListener('keydown', this.escHandler);
     this.restorePageSize();
@@ -199,9 +204,9 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.cancelPeak();
-    this.peakContext.unsubscribe();
-    document.removeEventListener('pointerdown', this.cancelOutsidePeak, true);
+    this.cancelRating();
+    this.ratingContext.unsubscribe();
+    document.removeEventListener('pointerdown', this.cancelOutsideRating, true);
     this.releaseReadRecovery?.();
     this.filterUndo?.cancel(this);
     if (this.browseLoaded) this.browseMemory.remember('players', this.browseState(), this.hostElement.nativeElement);
@@ -305,7 +310,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   openFilterModal(): void {
-    this.cancelPeak();
+    this.cancelRating();
     this.showFilterModal = true;
   }
 
@@ -346,7 +351,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   openPlayerModal(player: PlayerIndex): void {
-    this.cancelPeak();
+    this.cancelRating();
     this.selectedPlayer = player;
   }
 
@@ -354,87 +359,103 @@ export class PlayersComponent implements OnInit, OnDestroy {
     this.selectedPlayer = null;
   }
 
-  canInspectPeak(p: PlayerIndex): boolean {
-    return Number.isFinite(p.peakTsMean) && Number.isSafeInteger(p.playerTPId) && p.playerTPId > 0 &&
+  canInspectRating(p: PlayerIndex, kind: RatingKind): boolean {
+    return p.ratingHistoryMatches !== 0 && Number.isFinite(kind === 'peak' ? p.peakTsMean : p.currentTsMean) &&
+      Number.isSafeInteger(p.playerTPId) && p.playerTPId > 0 &&
       (p.tournamentTypeId === 1 || p.tournamentTypeId === 2);
   }
 
-  peakHint(p: PlayerIndex): string {
-    const witness = this.peakResults.get(p)?.witness;
+  isReadingRating(p: PlayerIndex, kind: RatingKind): boolean {
+    return sameCell(this.pendingRating, p, kind);
+  }
+
+  ratingHint(p: PlayerIndex, kind: RatingKind): string {
+    const witness = this.ratingResults[kind].get(p)?.witness;
     if (witness) return this.regional.text('catalog.peakOpponent', { name: witness.opponentName });
-    return this.regional.text(witness === null ? 'catalog.peakMatchMissing' :
-      this.peakError === p ? 'matchLink.unavailable' :
-      this.pendingPeak?.player === p || this.hoverPeak?.player === p ? 'matchLink.loading' : 'matchLink.openDetails');
+    if (witness === null) return this.regional.text(kind === 'peak' ? 'catalog.peakMatchMissing' : 'catalog.latestMatchMissing');
+    if (sameCell(this.ratingError, p, kind)) return this.regional.text('matchLink.unavailable');
+    return this.regional.text(this.isReadingRating(p, kind) || sameCell(this.hoverRating, p, kind) ? 'matchLink.loading' : 'matchLink.openDetails');
   }
 
-  private cachedPeak(p: PlayerIndex) {
-    const result = this.peakResults.get(p);
-    if (result && result.expires <= Date.now()) this.peakResults.delete(p);
-    return this.peakResults.get(p)?.witness;
+  private cachedRating(p: PlayerIndex, kind: RatingKind) {
+    const cache = this.ratingResults[kind], result = cache.get(p);
+    if (result && result.expires <= Date.now()) cache.delete(p);
+    return cache.get(p)?.witness;
   }
 
-  hoverOnPeak(p: PlayerIndex): void {
-    this.clearPeakDwell();
-    if (this.cachedPeak(p) !== undefined || this.pendingPeak?.player === p) return;
-    this.hoverPeak = { player: p, timer: setTimeout(() => this.inspectPeak(p), 200) };
+  hoverOnRating(p: PlayerIndex, kind: RatingKind): void {
+    this.clearDwell();
+    if (this.cachedRating(p, kind) !== undefined || this.isReadingRating(p, kind)) return;
+    this.hoverRating = { player: p, kind, timer: setTimeout(() => this.inspectRating(p, kind), 200) };
   }
 
-  leavePeak(p: PlayerIndex, button: HTMLButtonElement, blur: boolean): void {
-    if (this.hoverPeak?.player === p) this.clearPeakDwell();
-    if (this.pendingPeak?.player === p && (blur || (!this.pendingPeak.opener && document.activeElement !== button))) this.cancelPeak();
+  leaveRating(p: PlayerIndex, kind: RatingKind, button: HTMLButtonElement, blur: boolean): void {
+    if (sameCell(this.hoverRating, p, kind)) this.clearDwell();
+    if (this.isReadingRating(p, kind) && (blur || (!this.pendingRating?.opener && document.activeElement !== button))) this.cancelPendingRating();
   }
 
-  inspectPeak(p: PlayerIndex, activation?: Event): void {
+  inspectRating(p: PlayerIndex, kind: RatingKind, activation?: Event): void {
     activation?.stopPropagation();
-    this.clearPeakDwell();
-    if (this.pendingPeak?.player === p) {
-      if (activation) this.pendingPeak.opener = activation.currentTarget;
+    this.clearDwell();
+    if (this.pendingRating && sameCell(this.pendingRating, p, kind)) {
+      if (activation) this.pendingRating.opener = activation.currentTarget;
       return;
     }
-    this.cancelPeak();
-    const known = this.cachedPeak(p);
+    this.cancelRating();
+    if (!this.canInspectRating(p, kind)) return;
+    const known = this.cachedRating(p, kind);
     if (known !== undefined) {
-      if (activation && known) this.openPeak(known);
+      if (activation && known) this.openRatingMatch(known);
       return;
     }
-    this.peakError = undefined;
+    this.ratingError = undefined;
     // Install ownership before subscribing: even a cached response may emit synchronously.
-    const pending = { player: p, subscription: new Subscription(), opener: activation?.currentTarget ?? null };
-    this.pendingPeak = pending;
-    pending.subscription.add(this.peaks.resolve(p).pipe(take(1)).subscribe({
+    const pending = { player: p, kind, subscription: new Subscription(), opener: activation?.currentTarget ?? null };
+    this.pendingRating = pending;
+    pending.subscription.add(this.witnesses.resolve(p, kind).pipe(take(1)).subscribe({
       next: witness => {
-        this.pendingPeak = undefined;
-        this.peakResults.set(p, { witness, expires: Date.now() + 60_000 });
-        if (pending.opener && witness) this.openPeak(witness);
+        if (this.pendingRating !== pending) return;
+        this.pendingRating = undefined;
+        this.ratingResults[kind].set(p, { witness, expires: Date.now() + 60_000 });
+        if (pending.opener && witness) this.openRatingMatch(witness);
       },
-      error: () => { this.pendingPeak = undefined; this.peakError = p; }
+      error: () => {
+        if (this.pendingRating !== pending) return;
+        this.pendingRating = undefined;
+        this.ratingError = { player: p, kind };
+      }
     }));
   }
 
-  private openPeak(witness: PlayerPeakWitness): void {
+  private openRatingMatch(witness: PlayerPeakWitness): void {
     const id = witness.matchId;
-    if (this.openingPeak === id) return;
-    this.openingPeak = id;
+    if (this.openingMatch === id) return;
+    this.openingMatch = id;
     void this.router.navigate(['/matches/id', id], { queryParams: { view: 'details' } }).finally(() => {
-      if (this.openingPeak === id) this.openingPeak = undefined;
+      if (this.openingMatch === id) this.openingMatch = undefined;
     });
   }
 
-  private clearPeakDwell(): void {
-    if (this.hoverPeak) clearTimeout(this.hoverPeak.timer);
-    this.hoverPeak = undefined;
+  private clearDwell(): void {
+    if (this.hoverRating) clearTimeout(this.hoverRating.timer);
+    this.hoverRating = undefined;
   }
 
-  private cancelPeak(): void {
-    this.clearPeakDwell();
-    this.pendingPeak?.subscription.unsubscribe();
-    this.pendingPeak = undefined;
+  private cancelRating(): void {
+    this.clearDwell();
+    this.cancelPendingRating();
+  }
+
+  private cancelPendingRating(): void {
+    const pending = this.pendingRating;
+    this.pendingRating = undefined;
+    pending?.subscription.unsubscribe();
   }
 
   // ---------- pipeline: filter -> sort -> paginate ----------
 
   private rebuildView(): void {
-    this.cancelPeak();
+    this.cancelRating();
     const filtered = this.applyFilter(this.allPlayers);
     const sorted = this.applySort(filtered);
 

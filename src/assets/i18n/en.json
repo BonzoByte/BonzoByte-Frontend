@@ -1769,6 +1769,7 @@
     "pending": "Pending"
   },
   "catalog": {
+    "latestMatchMissing": "No verified match for this latest rating.",
     "peakOpponent": "Opponent: {{name}}",
     "peakMatchMissing": "No verified match for this peak.",
     "rows": "Rows",

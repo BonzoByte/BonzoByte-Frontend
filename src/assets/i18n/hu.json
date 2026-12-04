@@ -989,6 +989,7 @@
     "indoors": "Fedett"
   },
   "catalog": {
+    "latestMatchMissing": "Ehhez a legutóbbi értékeléshez nincs igazolt mérkőzés.",
     "peakOpponent": "Ellenfél: {{name}}",
     "peakMatchMissing": "Ehhez a csúcsértékhez nincs igazolt mérkőzés.",
     "rows": "Sorok",

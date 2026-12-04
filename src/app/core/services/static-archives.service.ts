@@ -573,13 +573,19 @@ export class StaticArchivesService {
   private playersIndexVersion: string | null = null;
   private playersIndexPublicFile: string | null = null;
 
-  /** Evidence for an existing directory row, never a new grid request. */
+  /** Compatibility getter for the numeric Peak directory binding. */
   playerPeakIndexSource(row: Pick<PlayerIndex,'playerTPId'|'tournamentTypeId'|'peakTsMean'>) {
+    return this.playerRatingIndexSource(row,'peakTsMean')?.version ?? null;
+  }
+
+  /** Bind only the requested displayed metric; take the coverage count from the loaded archive. */
+  playerRatingIndexSource(row: Pick<PlayerIndex,'playerTPId'|'tournamentTypeId'|'peakTsMean'|'currentTsMean'>,
+                          field:'peakTsMean'|'currentTsMean') {
     const saved=this.playersIndexById?.get(row.playerTPId);
-    if (!saved || saved.tournamentTypeId!==row.tournamentTypeId || saved.peakTsMean!==row.peakTsMean ||
+    if (!saved || saved.tournamentTypeId!==row.tournamentTypeId || saved[field]!==row[field] ||
         !this.playersIndexVersion || !/^[a-f0-9]{64}$/.test(this.playersIndexVersion) ||
         this.playersIndexPublicFile!=='players.rally.'+this.playersIndexVersion.slice(0,16)+'.br') return null;
-    return this.playersIndexVersion;
+    return {version:this.playersIndexVersion, ratingHistoryMatches:saved.ratingHistoryMatches};
   }
   private playersIndexFetchedAtMs = 0;
 
