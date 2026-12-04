@@ -129,6 +129,7 @@ export interface TournamentIndex {
 
   averageMatchStrength?: number | null;
   peakMatchStrength?: number | null;
+  peakMatch?: { matchId: number; player1Name: string; player2Name: string } | null;
 }
 
 export interface Surface {

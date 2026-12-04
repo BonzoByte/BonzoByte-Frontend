@@ -2,7 +2,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgbDatepickerModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDatepickerModule, NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
+import { parseMatchLinkId } from '../../core/helpers/match-link';
 import { StaticArchivesService } from '../../core/services/static-archives.service';
 import { TournamentIndex } from '../../core/models/tennis.model';
 import { TournamentModalComponent } from './tournament-modal/tournament-modal.component';
@@ -64,6 +65,7 @@ const TOURNAMENT_SORT_FIELDS: readonly SortField[] = [
     TranslateModule,
     FormsModule,
     NgbDatepickerModule,
+    NgbTooltip,
     TournamentModalComponent,
     TournamentFilterModalComponent
   ],
@@ -423,6 +425,18 @@ export class TournamentsComponent implements OnInit, OnDestroy {
 
   get activeFilterCount(): number {
     return this.countActiveFilters(this.tournamentFilter);
+  }
+
+  peakWitness(tournament: TournamentIndex) {
+    const peak = tournament.peakMatch;
+    return Number.isFinite(tournament.peakMatchStrength) && peak && typeof peak.matchId === 'number' &&
+      parseMatchLinkId(peak.matchId) !== null && typeof peak.player1Name === 'string' && peak.player1Name.trim() &&
+      typeof peak.player2Name === 'string' && peak.player2Name.trim() ? peak : null;
+  }
+
+  openPeakMatch(event: MouseEvent, matchId: number): void {
+    event.stopPropagation();
+    void this.router.navigate(['/matches/id', matchId], { queryParams: { view: 'details' } });
   }
 
   openTournamentModal(tournament: TournamentIndex): void {

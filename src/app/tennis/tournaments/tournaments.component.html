@@ -199,7 +199,18 @@
               <td class="col-center">{{ regional.matchDateTime(t.dateOfLastMatch, undefined, true) }}</td>
 
               <td class="match-strength-value">{{ regional.number(t.averageMatchStrength, 2) || '—' }}</td>
-              <td class="match-strength-value">{{ regional.number(t.peakMatchStrength, 2) || '—' }}</td>
+              <td class="match-strength-value">
+                @let strength = regional.number(t.peakMatchStrength, 2) || '—';
+                @if (peakWitness(t); as peak) {
+                  @let players = peak.player1Name + ' – ' + peak.player2Name;
+                  <button type="button" class="peak-match-button" [ngbTooltip]="players" container="body"
+                    tooltipClass="tournament-peak-tooltip"
+                    [attr.aria-label]="('matchLink.openDetails' | translate) + ': ' + players + ' (' + ('details.peakStrength' | translate) + ': ' + strength + ')'"
+                    (click)="openPeakMatch($event, peak.matchId)">{{ strength }}</button>
+                } @else {
+                  {{ strength }}
+                }
+              </td>
 
               <!-- Details -->
               <td class="col-center details-cell">

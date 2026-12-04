@@ -180,6 +180,34 @@
     white-space: nowrap;
 }
 
+.tournaments-directory-table .peak-match-button {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--bb-theme-accent);
+    font: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.tournaments-directory-table .peak-match-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+.tournament-peak-tooltip {
+    z-index: var(--z-header);
+    max-width: min(22rem, 90vw);
+    padding: 5px 8px;
+    border: 1px solid var(--bb-border-strong);
+    border-radius: 4px;
+    background: var(--bb-surface-2);
+    color: var(--bb-text);
+    box-shadow: var(--bb-card-shadow);
+    overflow-wrap: anywhere;
+}
+
 .matches-page-wrapper {
     height: calc(100dvh - var(--header-h) - var(--datebar-h) - var(--footer-h));
     min-height: 0;
