@@ -91,7 +91,8 @@ export class TournamentsComponent implements OnInit, OnDestroy {
 
   // search
   searchTerm = '';
-  quickTourFilter: 'all' | 'atp' | 'wta' = 'all';
+  readonly tourOptions = ['all', 'atp', 'wta'] as const;
+  quickTourFilter: typeof this.tourOptions[number] = 'all';
 
   // sorting
   sortField: SortField = 'tournamentEventDate';
@@ -304,7 +305,7 @@ export class TournamentsComponent implements OnInit, OnDestroy {
     return Math.min(this.currentPage * this.pageSize, this.filteredResultCount);
   }
 
-  setQuickTourFilter(mode: 'all' | 'atp' | 'wta'): void {
+  setQuickTourFilter(mode: typeof this.tourOptions[number]): void {
     if (this.quickTourFilter === mode) return;
     const previous = this.beforeFilterChange();
 

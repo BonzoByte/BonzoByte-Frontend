@@ -506,11 +506,6 @@ export class PlayersComponent implements OnInit, OnDestroy {
     return `${this.regional.number(v * 100, 2)} %`;
   }
 
-  formatNum(v?: number | null, digits = 2): string {
-    if (v == null || !Number.isFinite(v)) return '';
-    return this.regional.number(v, digits);
-  }
-
   formatInteger(value: number): string {
     return this.regional.number(Math.max(0, Math.trunc(value)), 0, true);
   }
@@ -526,29 +521,6 @@ export class PlayersComponent implements OnInit, OnDestroy {
     wrapper.scrollTop = 0;
     // Also reset window scrolling when the wrapper is not the scroll container.
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  readonly stars = [1, 2, 3, 4, 5];
-
-  starClass(starIndex: number, value: number): 'full' | 'half' | 'empty' {
-    if (value >= starIndex) return 'full';
-    if (value >= starIndex - 0.5) return 'half';
-    return 'empty';
-  }
-
-    // Keep strength calibration consistent with the matches view.
-  private readonly TS_MIN = 18; // “low”
-  private readonly TS_MAX = 32; // “high”
-
-  getTSStars(ts: number | null | undefined): number {
-    if (ts == null || !Number.isFinite(ts)) return 0;
-
-    const t = (ts - this.TS_MIN) / (this.TS_MAX - this.TS_MIN);
-    const clamped = Math.min(1, Math.max(0, t));
-    const stars = clamped * 5;
-
-    // pola zvjezdice
-    return Math.round(stars * 2) / 2;
   }
 
   formatPlayerLabel(name?: string | null, iso3?: string | null): string {

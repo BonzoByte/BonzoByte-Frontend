@@ -134,28 +134,9 @@
               </td>
 
               <td class="col-birth col-center">{{ formatDateMaybe(p.playerBirthDate) }}</td>
-              <td class="col-ts col-center strength-cell"
-                [title]="p.averageTSMean != null ? ('catalog.stat' | translate:{ label: ('catalog.avgTs' | translate), value: formatNum(p.averageTSMean, 2) }) : ''">
-                <span class="stars" *ngIf="p.averageTSMean != null">
-                  <span *ngFor="let s of stars" class="star"
-                    [ngClass]="starClass(s, getTSStars(p.averageTSMean))"></span>
-                </span>
-              </td>
-
-              <td class="col-m col-center strength-cell"
-                [title]="p.peakTsMean != null ? ('catalog.stat' | translate:{ label: ('catalog.peakTs' | translate), value: formatNum(p.peakTsMean, 2) }) : ''">
-                <span class="stars" *ngIf="p.peakTsMean != null">
-                  <span *ngFor="let s of stars" class="star" [ngClass]="starClass(s, getTSStars(p.peakTsMean))"></span>
-                </span>
-              </td>
-
-              <td class="col-win col-center strength-cell"
-                [title]="p.currentTsMean != null ? ('catalog.stat' | translate:{ label: ('catalog.latestTs' | translate), value: formatNum(p.currentTsMean, 2) }) : ''">
-                <span class="stars" *ngIf="p.currentTsMean != null">
-                  <span *ngFor="let s of stars" class="star"
-                    [ngClass]="starClass(s, getTSStars(p.currentTsMean))"></span>
-                </span>
-              </td>
+              <td class="ts-value">{{ regional.number(p.averageTSMean, 2) || '—' }}</td>
+              <td class="ts-value">{{ regional.number(p.peakTsMean, 2) || '—' }}</td>
+              <td class="ts-value">{{ regional.number(p.currentTsMean, 2) || '—' }}</td>
               <td class="col-last col-center">{{ (p.totalMatches ?? p.numberOfMatches) == null ? '' : formatInteger(p.totalMatches ?? p.numberOfMatches ?? 0) }}</td>
               <td class="col-win-pct">{{ formatWinPct(p.winPercentage) }}</td>
               <td class="col-last col-center">{{ regional.matchDateTime(p.dateOfLastMatch, undefined, true) }}</td>

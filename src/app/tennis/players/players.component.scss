@@ -71,6 +71,12 @@
     max-width: 294px !important;
 }
 
+.players-page .match-table .ts-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .players-page .match-table .col-win-pct {
     // Fit "100.00 %" and the localized sorted header, with padding and borders.
     width: 84px !important;

@@ -4,24 +4,22 @@
   <div class="matches-page">
 
     <!-- Top sticky bar -->
-    <div class="date-nav-sticky">
+    <div class="date-nav-sticky tournaments-toolbar">
       <div class="date-left">
-        <div class="quick-tour-switch" role="group" [attr.aria-label]="'matchGrid.quickTour' | translate">
-          <button type="button" [class.is-active]="quickTourFilter === 'all'"
-            [attr.aria-pressed]="quickTourFilter === 'all'" (click)="setQuickTourFilter('all')">{{ 'common.all' | translate }}</button>
-          <button type="button" [class.is-active]="quickTourFilter === 'atp'"
-            [attr.aria-pressed]="quickTourFilter === 'atp'" (click)="setQuickTourFilter('atp')">ATP</button>
-          <button type="button" [class.is-active]="quickTourFilter === 'wta'"
-            [attr.aria-pressed]="quickTourFilter === 'wta'" (click)="setQuickTourFilter('wta')">WTA</button>
-        </div>
         <div class="catalog-result-meta" aria-live="polite">
           <span>{{ 'catalog.range' | translate:{ start: formatInteger(resultStart), end: formatInteger(resultEnd), total: formatInteger(filteredResultCount) } }}</span>
           <label class="catalog-page-size">
             <span>{{ 'catalog.rows' | translate }}</span>
-            <select [ngModel]="pageSize" (ngModelChange)="setPageSize($event)" [disabled]="loading">
+            <select [ngModel]="pageSize" (ngModelChange)="setPageSize($event)" [disabled]="loading" [attr.aria-label]="'catalog.rows' | translate">
               <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
             </select>
           </label>
+        </div>
+        <div class="tournaments-tour-switch" role="group" [attr.aria-label]="'matchGrid.quickTour' | translate">
+          <button *ngFor="let tour of tourOptions" type="button" [disabled]="loading"
+            [attr.aria-pressed]="quickTourFilter === tour" (click)="setQuickTourFilter(tour)">
+            {{ tour === 'all' ? ('common.all' | translate) : (tour | uppercase) }}
+          </button>
         </div>
       </div>
 
