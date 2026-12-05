@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { ArchiveCoverageComponent } from '../../shared/ui/archive-coverage/archive-coverage.component';
 import { finalMatchResult } from '../../core/helpers/final-match-result';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../core/helpers/model-odds';
+import { ModelOddsDisplayService } from '../../core/services/model-odds-display.service';
 import { summarizeTournamentForecasts, TournamentForecastState, TournamentForecastSummary } from '../../core/helpers/tournament-forecast-summary';
 import { ModelGuidancePreferenceService } from '../../core/services/model-guidance-preference.service';
 import { Component, ElementRef, HostListener, Inject, Input, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
@@ -547,7 +548,8 @@ export class MatchesComponent implements OnInit, OnDestroy {
         @Optional() @Inject(ReadRecoveryService) private recovery: ReadRecoveryService | null = null,
         @Optional() @Inject(LocalizedSnackbarService) private calendarNotice: LocalizedSnackbarService | null = null,
         public modelGuidancePreference: ModelGuidancePreferenceService = new ModelGuidancePreferenceService(),
-        @Optional() @Inject(HttpClient) private provisionalHttp: HttpClient | null = null) {
+        @Optional() @Inject(HttpClient) private provisionalHttp: HttpClient | null = null,
+        @Optional() @Inject(ModelOddsDisplayService) private modelPrices: ModelOddsDisplayService | null = null) {
         this.predictionOverviewVisible$ = predictionOverviewPreference.visible$;
         this.quickFilterPreferences = quickFilterPreference.current;
     }
@@ -3272,7 +3274,8 @@ export class MatchesComponent implements OnInit, OnDestroy {
             !match.isFinished && !match.result && !match.resultDetails && !match.dateModelInsufficientHistory &&
             !this.hasResultQualityHold(match) && (match.plannedStartUtc?Date.parse(match.plannedStartUtc)>now:
                 match.dateTime.slice(0,10)>dayAt(now,'Europe/Zagreb'));
-        const context = `${this.regional.language()}|${this.regional.timeZone()}|${this.plBasis}|${new Date().toDateString()}|${issuedMode}|${fast??''}|${preparing}`;
+        const format = this.probabilityFirst ? this.modelPrices?.format ?? 'decimal' : 'decimal';
+        const context = `${this.regional.language()}|${this.regional.timeZone()}|${this.plBasis}|${new Date().toDateString()}|${issuedMode}|${fast??''}|${preparing}|${format}`;
         const record = match as unknown as Record<string,unknown>;
         const cached = this.rowPresentationCache.get(match);
         if (cached?.context === context && cached.keys.length === Object.keys(record).length &&
@@ -3317,7 +3320,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
             qualityHold:this.hasResultQualityHold(match), qualityTitle:this.getResultQualityTooltip(match),
             oddsTitle:this.probabilityFirst ? this.regional.text(display ?
                 (display.dateOnly ? estimateHint : 'modelPerformance.retrospectiveOddsHint') : 'modelPerformance.modelOddsHint') : this.getMarketOddsTooltip(match),
-            odds:odds?{verified:odds.verified,player1:this.getDecimalOddsParts(odds.player1),player2:this.getDecimalOddsParts(odds.player2)}:null,
+            odds:odds?{verified:odds.verified,
+                player1:format==='decimal'?this.getDecimalOddsParts(odds.player1):{integer:this.modelPrices!.text(odds.player1),fraction:''},
+                player2:format==='decimal'?this.getDecimalOddsParts(odds.player2):{integer:this.modelPrices!.text(odds.player2),fraction:''}}:null,
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
                 grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
             predictionTitle:display ? this.regional.text(estimateHint) :

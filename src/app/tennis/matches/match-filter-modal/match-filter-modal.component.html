@@ -13,6 +13,15 @@
         <div class="bb-hint">{{ 'matchFilter.plHint' | translate }}</div>
     </div>
     <div class="bb-hr" *ngIf="!probabilityFirst"></div>
+    <div class="bb-section">
+        <label class="bb-section-title" for="match-filter-model-odds">{{ 'matchGrid.oddsFormat' | translate }}</label>
+        <select id="match-filter-model-odds" [ngModel]="selectedOddsFormat" (ngModelChange)="selectOddsFormat($event)" [disabled]="savingOddsFormat">
+            <option value="decimal">{{ 'matchGrid.oddsDecimal' | translate }}</option>
+            <option value="fractional">{{ 'matchGrid.oddsFractional' | translate }}</option>
+            <option value="american">{{ 'matchGrid.oddsAmerican' | translate }}</option>
+        </select>
+    </div>
+    <div class="bb-hr"></div>
     <!-- MODEL CONFIDENCE -->
     <div class="bb-section">
         <div class="bb-section-head">
@@ -202,7 +211,7 @@
 
     <!-- ACTIONS -->
     <div bbActions class="bb-actions">
-        <button type="button" (click)="reset()" class="oauth-btn">{{ 'matchFilter.reset' | translate }}</button>
-        <button type="button" (click)="apply()" class="oauth-btn oauth-btn-primary">{{ 'matchFilter.apply' | translate }}</button>
+        <button type="button" (click)="reset()" [disabled]="savingOddsFormat" class="oauth-btn">{{ 'matchFilter.reset' | translate }}</button>
+        <button type="button" (click)="apply()" [disabled]="savingOddsFormat" class="oauth-btn oauth-btn-primary">{{ 'matchFilter.apply' | translate }}</button>
     </div>
 </app-bb-modal-shell>

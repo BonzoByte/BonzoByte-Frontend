@@ -2,7 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { distinctUntilChanged, map, Subject, Subscription } from 'rxjs';
 import { AuthService } from './auth.service';
 
-export const MATCH_DETAIL_TABS = ['overview','tsBreakdown','wpBreakdown','performance','form','roleStats','odds','h2h','nn','discussions'] as const;
+export const MATCH_DETAIL_TABS = ['overview','tsBreakdown','wpBreakdown','performance','form','roleStats','h2h','nn','discussions'] as const;
 export const PUBLIC_MATCH_DETAIL_TABS = ['overview','discussions'] as const;
 export const PLAYER_DETAIL_TABS = ['overview','ts','performance'] as const;
 type DetailKind = 'match' | 'player';

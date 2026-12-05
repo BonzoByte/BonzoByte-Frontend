@@ -19,8 +19,8 @@ function harness(storageAvailable=true){
     if(modules.has(relative))return modules.get(relative);
     const filename=path.join(root,relative),module={exports:{}};
     const code=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,experimentalDecorators:true}}).outputText;
-    const require=name=>name==='@angular/core'?core:name==='@angular/forms'?forms:name.endsWith('/model-guidance-preference.service')?load(service):name.endsWith('/model-odds')?{PROBABILITY_FIRST:true}:{};
-    vm.runInNewContext(code,{module,exports:module.exports,require,Number,String,Object,Array,Date,console,
+    const require=name=>name==='@angular/core'?core:name==='@angular/forms'?forms:name.endsWith('/model-guidance-preference.service')?load(service):name.endsWith('/models/user.model')?load('src/app/core/models/user.model.ts'):name.startsWith('rxjs')?createRequire(import.meta.url)(name):name.endsWith('/model-odds')?{PROBABILITY_FIRST:true}:{};
+    vm.runInNewContext(code,{module,exports:module.exports,require,Number,String,Object,Array,Date,FormData,console,
       ...(storageAvailable?{localStorage:storage}:{}),document:{body:{classList:{add(){},remove(){}}}},setTimeout,clearTimeout},{filename});
     modules.set(relative,module.exports);return module.exports;
   }
@@ -48,7 +48,7 @@ test('missing browser storage does not crash rendering',()=>{
   const {ModelGuidancePreferenceService:S}=harness(false).load(service);const state=new S();
   state.setVisible(false);assert.equal(state.isVisible,false);
 });
-function profile(h){
+function profile(h, allowProfileSave=false){
   const {ModelGuidancePreferenceService:S}=h.load(service),preference=new S();
   class Control{constructor(value){if(value&&typeof value==='object'&&'value'in value){this.value=value.value;this.disabled=value.disabled;}else this.value=value;}setValue(value){this.value=value;}}
   const fb={control:value=>new Control(value),group:fields=>{
@@ -57,11 +57,13 @@ function profile(h){
       markAsDirty(){},markAsPristine(){},markAllAsTouched(){},updateValueAndValidity(){},pending:false,invalid:false,valueChanges:{subscribe:()=>({unsubscribe(){}})}};
   }};
   const user={_id:'fixture-only',nickname:'Tester',email:'fixture@example.invalid',createdVia:'manual',isVerified:true};let writes=0;
-  const auth={getUser:()=>user,updateUser:()=>{writes++;throw Error('Unexpected account write');}};
-  const theme={selectedTheme:'dark',setTheme(){}},overview={isVisible:true,setVisible(){}},quick={current:{odds:false,value:false,status:false},set(){}},zone={isVisible:true,setVisible(){}},ads={isHidden:()=>false,canHide:()=>false,setHidden(){}};
+  let patch;
+  const auth={getUser:()=>user,updateUser:data=>{writes++;if(!allowProfileSave)throw Error('Unexpected account write');
+    patch=Object.fromEntries(data); return createRequire(import.meta.url)('rxjs').of({...user,...patch});}};
+  const theme={selectedTheme:'dark',selectedBackground:'theme',setTheme(){},setBackground(){}},overview={isVisible:true,setVisible(){}},quick={current:{odds:false,value:false,status:false},set(){}},zone={isVisible:true,setVisible(){}},ads={isHidden:()=>false,canHide:()=>false,setHidden(){}};
   const {UserModalComponent:C}=h.load(component);
   const c=new C(fb,auth,{open(){}},theme,overview,quick,zone,ads,{},null,preference);c.ngOnInit();c.activeTab='display';
-  return {c,preference,get writes(){return writes;}};
+  return {c,preference,get writes(){return writes;},get patch(){return patch;}};
 }
 test('Display defaults remain a draft until Save and do not call the account API',()=>{
   const h=harness(),{MODEL_GUIDANCE_STORAGE_KEY:key}=h.load(service);h.values.set(key,'false');h.values.set('unrelated','keep');
@@ -75,4 +77,14 @@ test('an unsaved checkbox edit never changes the stored dismissal',()=>{
   const h=harness(),p=profile(h);p.c.userForm.get('modelGuidanceVisible').setValue(false);
   assert.equal(p.c.hasUnsavedChanges,true);assert.equal(p.preference.isVisible,true);
   assert.equal(h.values.size,0);assert.equal(p.writes,0);
+});
+test('model odds remains an account draft until Save; odds-only changes send no nickname, privacy or guest fields',()=>{
+  const h=harness(),p=profile(h,true);
+  assert.equal(p.c.userForm.get('modelOddsFormat').value,'decimal');
+  p.c.userForm.get('modelOddsFormat').setValue('american');
+  assert.equal(p.c.hasUnsavedChanges,true);assert.equal(p.writes,0);
+  p.c.onSubmit();
+  assert.deepEqual(p.patch,{modelOddsFormat:'american'});assert.equal(p.writes,1);
+  assert.equal(p.c.hasUnsavedChanges,false);assert.equal(p.c.closed.calls,1);
+  assert.equal(h.values.size,0);
 });

@@ -1,3 +1,9 @@
+import type { ModelOddsFormat } from '../helpers/model-odds';
+
+export function isModelOddsFormat(value: unknown): value is ModelOddsFormat {
+    return value === 'decimal' || value === 'fractional' || value === 'american';
+}
+
 export interface Entitlements {
     plan: 'free' | 'premium';
     isPremium: boolean;
@@ -21,6 +27,7 @@ export interface Entitlements {
 
 export interface User {
     _id?: string;
+    modelOddsFormat?: ModelOddsFormat;
     competitionPrivacy?: { shareSettledPicks: boolean };
     presencePrivacy?: { showOnlineStatus: boolean };
 

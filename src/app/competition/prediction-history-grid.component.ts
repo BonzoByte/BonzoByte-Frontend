@@ -5,6 +5,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { CompetitionPick, CompetitionPlayer, CompetitionService } from '../core/services/competition.service';
 import { compactPlayerGridLabel, playerGridFlagCode, playerGridLabel } from '../core/helpers/player-grid-label';
 import { RegionalSettingsService } from '../core/services/regional-settings.service';
+import { ModelOddsDisplayService } from '../core/services/model-odds-display.service';
 import { predictionHistoryRow, PredictionHistoryRow } from './prediction-history-row';
 import { EMPTY, Subscription, switchMap, takeLast, tap, timeout } from 'rxjs';
 import { environment } from '@env/environment';
@@ -36,7 +37,7 @@ export class PredictionHistoryGridComponent implements OnChanges, OnDestroy {
     readonly flagCode = playerGridFlagCode;
     readonly compactName = compactPlayerGridLabel;
     constructor(public regional: RegionalSettingsService, private injector: Injector, private change: ChangeDetectorRef,
-        public competition: CompetitionService) {}
+        public competition: CompetitionService, public modelPrices: ModelOddsDisplayService) {}
     ngOnChanges(): void {
         this.metadata?.unsubscribe(); this.entity = null;
         this.preview = this.localPreview && localUiPreviewAllowed(environment, typeof location === 'undefined' ? '' : location.hostname);

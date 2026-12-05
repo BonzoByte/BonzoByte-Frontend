@@ -42,6 +42,7 @@ import { NN_FEATURE_GROUPS, NnFeatureGroupVm, NnFeatureItemVm, NnTabVm } from '.
 import {PredictionTraceComponent} from './prediction-trace.component';
 import { TranslateModule } from '@ngx-translate/core';
 import { RegionalSettingsService } from '../../../core/services/regional-settings.service';
+import { ModelOddsDisplayService } from '../../../core/services/model-odds-display.service';
 import { PopularityService } from '../../../core/services/popularity.service';
 import { sourceCalendarDate } from '../../../core/i18n/regional-format';
 import { ARCHIVE_TIME_ZONE, dayAt } from '../../../core/i18n/archive-day-window';
@@ -809,7 +810,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     constructor(public staticArchives: StaticArchivesService, private auth: AuthService, private cdr: ChangeDetectorRef,
         public regional: RegionalSettingsService,
         @Optional() @Inject(PopularityService) private popularity: PopularityService | null = null,
-        @Optional() @Inject(DetailTabMemoryService) private tabMemory: DetailTabMemoryService | null = null) {
+        @Optional() @Inject(DetailTabMemoryService) private tabMemory: DetailTabMemoryService | null = null,
+        @Optional() @Inject(ModelOddsDisplayService) private modelPrices: ModelOddsDisplayService | null = null) {
         this.tabScope = tabMemory?.scopeVersion ?? 0;
     }
 
@@ -901,6 +903,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     }
 
     private activateTab(tab: Tab, remember: boolean): void {
+        if (tab === 'odds') tab = 'overview'; // Archived bookmaker data is retained, not offered as a view.
         if (this.isPreview && tab !== 'overview') return;
         this.activeTab = tab;
         if(tab==='nn')this.loadReviewedDrawInputs();
@@ -1203,7 +1206,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     readonly probabilityFirst = PROBABILITY_FIRST;
     modelOddsText(probability: number | undefined): string {
         const value = modelDecimalOdds(probability, 'fraction');
-        return value == null ? '—' : this.regional.number(value, 2);
+        return value == null ? '—' : this.modelPrices?.text(value) ?? this.regional.number(value, 2);
     }
 
     oddsText(odds: number | undefined): string {

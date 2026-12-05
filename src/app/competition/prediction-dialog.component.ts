@@ -3,6 +3,7 @@ import { Component, effect } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { CompetitionService } from '../core/services/competition.service';
+import { ModelOddsDisplayService } from '../core/services/model-odds-display.service';
 import { RegionalSettingsService } from '../core/services/regional-settings.service';
 import { BbModalShellComponent } from '../shared/ui/bb-modal-shell.component/bb-modal-shell.component';
 
@@ -22,7 +23,7 @@ import { BbModalShellComponent } from '../shared/ui/bb-modal-shell.component/bb-
                 <div class="prediction-choices" role="group" [attr.aria-label]="'competition.winner' | translate">
                     <button *ngFor="let player of quote.snapshot.players; let i = index" type="button" class="prediction-choice"
                         [class.is-selected]="side === i" [attr.aria-pressed]="side === i" [disabled]="service.busy()"
-                        (click)="side = i"><strong>{{ player.name }}</strong><span>{{ regional.number(quote.snapshot.odds[i], 2) }}</span></button>
+                        (click)="side = i"><strong>{{ player.name }}</strong><span>{{ quote.snapshot.oddsKind === 'model-fair' ? modelPrices.text(quote.snapshot.odds[i]) : regional.number(quote.snapshot.odds[i], 2) }}</span></button>
                 </div>
                 <p>{{ 'competition.stake' | translate }}</p>
                 <p class="competition-note">{{ 'competition.confirmNotice' | translate }}</p>
@@ -32,7 +33,7 @@ import { BbModalShellComponent } from '../shared/ui/bb-modal-shell.component/bb-
             <ng-container *ngIf="detail.pick as pick">
                 <p *ngIf="service.accepted()" role="status" class="prediction-success">{{ 'competition.accepted' | translate }}</p>
                 <h5>{{ pick.snapshot.players[pick.side].name }}</h5>
-                <p>{{ (pick.snapshot.oddsKind === 'model-fair' ? 'competition.modelOdds' : 'competition.odds') | translate }}: {{ regional.number(pick.snapshot.odds[pick.side], 2) }} · {{ 'competition.stake' | translate }}</p>
+                <p>{{ (pick.snapshot.oddsKind === 'model-fair' ? 'competition.modelOdds' : 'competition.odds') | translate }}: {{ pick.snapshot.oddsKind === 'model-fair' ? modelPrices.text(pick.snapshot.odds[pick.side]) : regional.number(pick.snapshot.odds[pick.side], 2) }} · {{ 'competition.stake' | translate }}</p>
                 <p>{{ ('competition.' + (pick.settlement?.status || 'pending')) | translate }}</p>
                 <p *ngIf="pick.settlement">{{ 'competition.units' | translate }}: {{ regional.number(pick.settlement.units, 2) }}</p>
             </ng-container>
@@ -56,7 +57,7 @@ import { BbModalShellComponent } from '../shared/ui/bb-modal-shell.component/bb-
       @media(max-width:420px){.prediction-choices{grid-template-columns:1fr;}}`] })
 export class PredictionDialogComponent {
     side: number | null = null;
-    constructor(public service: CompetitionService, public regional: RegionalSettingsService) {
+    constructor(public service: CompetitionService, public regional: RegionalSettingsService, public modelPrices:ModelOddsDisplayService) {
         effect(() => { this.service.selectedId(); this.side = null; });
     }
     reload(): void { this.side = null; const id = this.service.selectedId(); if (id !== null) this.service.open(id); }

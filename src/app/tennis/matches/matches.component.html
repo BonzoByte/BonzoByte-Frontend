@@ -458,16 +458,21 @@
                             <td class="col-center market-odds-cell" [title]="view.oddsTitle">
                                 <ng-container *ngIf="view.odds as odds; else noVerifiedOdds">
                                     <div class="market-odds-cell__values"
+                                        [class.market-odds-cell__unsplit]="odds.player1?.fraction === ''"
                                         [class.market-odds-cell__legacy]="!odds.verified">
                                         <ng-container *ngIf="odds.player1 as player1Odds">
                                             <span class="market-odds-cell__integer">{{ player1Odds.integer }}</span>
+                                            @if (player1Odds.fraction) {
                                             <span class="market-odds-cell__separator">{{ regional.decimalSeparator() }}</span>
                                             <span class="market-odds-cell__fraction">{{ player1Odds.fraction }}</span>
+                                            }
                                         </ng-container>
                                         <ng-container *ngIf="odds.player2 as player2Odds">
                                             <span class="market-odds-cell__integer">{{ player2Odds.integer }}</span>
+                                            @if (player2Odds.fraction) {
                                             <span class="market-odds-cell__separator">{{ regional.decimalSeparator() }}</span>
                                             <span class="market-odds-cell__fraction">{{ player2Odds.fraction }}</span>
+                                            }
                                         </ng-container>
                                     </div>
                                 </ng-container>

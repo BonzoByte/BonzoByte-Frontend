@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import {
     Component,
     EventEmitter,
+    inject,
     Input,
     OnChanges,
     OnDestroy,
@@ -15,6 +16,9 @@ import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { BbModalShellComponent } from '../../../shared/ui/bb-modal-shell.component/bb-modal-shell.component';
 import { PROBABILITY_FIRST } from '../../../core/helpers/model-odds';
+import type { ModelOddsFormat } from '../../../core/helpers/model-odds';
+import { ModelOddsPreferenceService } from '../../../core/services/model-odds-preference.service';
+import { Subscription } from 'rxjs';
 
 export type MatchStatus = 'all' | 'completed' | 'incomplete' | 'not-played' | 'pending';
 export type OddsFilter = 'all' | 'with' | 'without';
@@ -46,6 +50,15 @@ export type FilterPayload = {
 })
 export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {
     readonly probabilityFirst = PROBABILITY_FIRST;
+    private readonly oddsPreference = inject(ModelOddsPreferenceService);
+    private oddsDraft?: { actor: string | null; value: ModelOddsFormat };
+    private saveSubscription?: Subscription;
+    savingOddsFormat = false;
+    get selectedOddsFormat(): ModelOddsFormat {
+        return this.oddsDraft && this.oddsDraft.actor === this.oddsPreference.actor
+            ? this.oddsDraft.value : this.oddsPreference.format();
+    }
+    selectOddsFormat(value: ModelOddsFormat): void { this.oddsDraft = { actor: this.oddsPreference.actor, value }; }
     @Output() closed = new EventEmitter<void>();
     @Output() filterApplied = new EventEmitter<FilterPayload>();
     @Output() resetFilter = new EventEmitter<void>();
@@ -129,6 +142,7 @@ export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.saveSubscription?.unsubscribe();
         document.body.classList.remove('modal-open');
     }
 
@@ -163,6 +177,7 @@ export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     close(): void {
+        if (this.savingOddsFormat) return;
         document.body.classList.remove('modal-open');
         this.closed.emit();
     }
@@ -176,6 +191,7 @@ export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {
     }
 
     apply(): void {
+        if (this.savingOddsFormat) return;
         this.errorMessage = '';
 
         const { startDate, endDate } = this.resolveDates();
@@ -195,14 +211,46 @@ export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {
             confidence: this.selectedConfidence,
         };
 
-        console.groupCollapsed('%c[Filter] Emitting', 'color:#0b5; font-weight:600;');
-        console.log(payload);
-        console.groupEnd();
+        // Emitting even an identical filter opts the parent out of automatic daily filters.
+        const filtersChanged = !this.sameFilters();
+        const finish = () => filtersChanged ? this.filterApplied.emit(payload) : this.close();
+        const draft = this.oddsDraft;
+        if (!draft || (draft.actor === this.oddsPreference.actor && draft.value === this.oddsPreference.format())) {
+            finish();
+            return;
+        }
+        this.savingOddsFormat = true;
+        this.saveSubscription = this.oddsPreference.setFormat(draft.value, draft.actor).subscribe({
+            next: () => { this.savingOddsFormat = false; this.oddsDraft = undefined; finish(); },
+            error: () => {
+                this.savingOddsFormat = false;
+                if (draft.actor !== this.oddsPreference.actor) this.oddsDraft = undefined;
+                this.errorMessage = 'profile.updateFailed';
+            }
+        });
+    }
 
-        this.filterApplied.emit(payload);
+    private sameFilters(): boolean {
+        const sameIds = (ids: number[], active: number[], defaults: number[]) => {
+            const current = new Set(ids), original = new Set(active?.length ? active : defaults);
+            return current.size === original.size && [...current].every(id => original.has(id));
+        };
+        return this.selectedDateOption === (this.activeDateFilter || 'all') &&
+            (this.selectedDateOption !== 'custom' ||
+                (this.customFromDate === (this.activeFromDate || null) && this.customToDate === (this.activeToDate || null))) &&
+            this.selectedStatus === (this.activeStatus || this.DEFAULT_STATUS) &&
+            this.selectedOdds === (this.activeOdds || this.DEFAULT_ODDS) &&
+            this.selectedValueFilter === (this.activeValueFilter || this.DEFAULT_VALUE) &&
+            this.selectedConfidence === (this.activeConfidence || this.DEFAULT_CONFIDENCE) &&
+            this.selectedPlBasis === this.activePlBasis &&
+            sameIds(this.selectedSurfaceIds, this.activeSurfaceIds, this.DEFAULT_SURFACES) &&
+            sameIds(this.selectedTournamentTypeIds, this.activeTournamentTypeIds, this.DEFAULT_TYPES) &&
+            sameIds(this.selectedStrengthStars, this.activeStrengthStars, this.DEFAULT_STRENGTH);
     }
 
     reset(): void {
+        if (this.savingOddsFormat) return;
+        this.oddsDraft = undefined; // Reset filters, not a saved display preference.
         this.selectedPlBasis = 'fair';
         this.errorMessage = '';
         this.selectedDateOption = 'all';

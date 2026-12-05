@@ -10,7 +10,7 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { Observable, of, Subscription } from 'rxjs';
 import { catchError, debounceTime, finalize, map, switchMap, take, filter } from 'rxjs/operators';
 
-import { User } from '../../core/models/user.model';
+import { isModelOddsFormat, User } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import {
     BONZOBYTE_THEMES,
@@ -159,6 +159,7 @@ export class UserModalComponent implements OnInit, OnDestroy {
                 }
             ),
             predictionOverviewVisible: [this.predictionOverviewVisible],
+            modelOddsFormat: [this.currentUser.modelOddsFormat ?? 'decimal'],
             shareSettledPicks: [{ value: this.currentUser.competitionPrivacy?.shareSettledPicks === true,
                 disabled: this.currentUser.isVerified !== true && this.currentUser.competitionPrivacy?.shareSettledPicks !== true }],
             showOnlineStatus: [{ value: this.currentUser.presencePrivacy?.showOnlineStatus === true,
@@ -246,7 +247,8 @@ export class UserModalComponent implements OnInit, OnDestroy {
 
     private draftState(): Record<string, string | boolean> {
         const state: Record<string, string | boolean> = {
-            nickname: String(this.userForm.get('nickname')?.value || '').trim()
+            nickname: String(this.userForm.get('nickname')?.value || '').trim(),
+            modelOddsFormat: this.userForm.get('modelOddsFormat')?.value
         };
         for (const key of ['predictionOverviewVisible', 'shareSettledPicks', 'showOnlineStatus', 'timeZoneNoticeVisible', 'modelGuidanceVisible',
             'hideAds', 'quickFilterOdds', 'quickFilterValue', 'quickFilterStatus'])
@@ -349,6 +351,10 @@ export class UserModalComponent implements OnInit, OnDestroy {
 
         if (this.isSaving || this.confirmDiscard || this.closing || this.destroyed) return;
 
+        if (!this.currentUser._id || this.authService.getUser()?._id !== this.currentUser._id) {
+            this.errorMessage = 'profile.notLoaded';
+            return;
+        }
         this.captureNicknameDraft();
 
         const nicknameCtrl = this.userForm.get('nickname');
@@ -406,7 +412,10 @@ export class UserModalComponent implements OnInit, OnDestroy {
         const sharingChanged = requestedSharing !== (this.currentUser.competitionPrivacy?.shareSettledPicks === true);
         const requestedOnline = this.userForm.get('showOnlineStatus')?.value === true;
         const onlineChanged = requestedOnline !== (this.currentUser.presencePrivacy?.showOnlineStatus === true);
-        const profileChanged = requestedNickname !== currentNickname || !!this.selectedFile || sharingChanged || onlineChanged;
+        const oddsFormat = this.userForm.get('modelOddsFormat')?.value;
+        const oddsChanged = oddsFormat !== this.initialDraft?.['modelOddsFormat'];
+        if (oddsChanged && !isModelOddsFormat(oddsFormat)) { this.errorMessage = 'profile.fixErrors'; return; }
+        const profileChanged = requestedNickname !== currentNickname || !!this.selectedFile || sharingChanged || onlineChanged || oddsChanged;
 
         if (!profileChanged) {
             if (predictionOverviewChanged) {
@@ -430,7 +439,8 @@ export class UserModalComponent implements OnInit, OnDestroy {
         }
 
         const formData = new FormData();
-        formData.append('nickname', requestedNickname);
+        if (requestedNickname !== currentNickname) formData.append('nickname', requestedNickname);
+        if (oddsChanged) formData.append('modelOddsFormat', oddsFormat);
         if (sharingChanged) formData.append('shareSettledPicks', String(requestedSharing));
         if (onlineChanged) formData.append('showOnlineStatus', String(requestedOnline));
         if (this.selectedFile) formData.append('avatar', this.selectedFile);
@@ -542,6 +552,7 @@ export class UserModalComponent implements OnInit, OnDestroy {
         // Patch only this tab's draft; never reset the complete form or write preferences here.
         const defaults = {
             predictionOverviewVisible: true,
+            modelOddsFormat: 'decimal',
             timeZoneNoticeVisible: true,
             modelGuidanceVisible: true,
             hideAds: this.adDisplayPreference.canHide(this.membershipUser),

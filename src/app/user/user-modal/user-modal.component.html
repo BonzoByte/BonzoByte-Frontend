@@ -172,6 +172,14 @@
         </fieldset>
 
         <div class="form-row bb-preference-row">
+          <label [for]="tabIdPrefix + '-model-odds'">{{ 'matchGrid.oddsFormat' | translate }}</label>
+          <select [id]="tabIdPrefix + '-model-odds'" formControlName="modelOddsFormat">
+            <option value="decimal">{{ 'matchGrid.oddsDecimal' | translate }}</option>
+            <option value="fractional">{{ 'matchGrid.oddsFractional' | translate }}</option>
+            <option value="american">{{ 'matchGrid.oddsAmerican' | translate }}</option>
+          </select>
+        </div>
+        <div class="form-row bb-preference-row">
           <label class="bb-preference-toggle" for="prediction-overview-visible">
             <input
               id="prediction-overview-visible"

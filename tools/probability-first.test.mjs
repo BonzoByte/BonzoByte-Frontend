@@ -33,6 +33,18 @@ test('model odds use explicit probability units and reject invalid values',()=>{
 test('presentation switch preserves the legacy non-local mode',()=>{
   assert.equal(load(helper,true).PROBABILITY_FIRST,true);assert.equal(load(helper,false).PROBABILITY_FIRST,false);
 });
+test('model odds formats use the same unrounded price and never invent a missing price',()=>{
+  const {modelDecimalOdds,formatModelOdds}=load(helper), fmt=(n,d)=>n.toFixed(d);
+  for(const [p,decimal,fractional,american] of [
+    [.6,'1.67','2/3','−150'],[.4,'2.50','3/2','+150'],[.75,'1.33','1/3','−300'],
+    [.5,'2.00','1/1','+100'],[.99,'1.01','1/99','−9900']
+  ]) {
+    const price=modelDecimalOdds(p,'fraction');
+    assert.deepEqual(['decimal','fractional','american'].map(f=>formatModelOdds(price,f,fmt)),[decimal,fractional,american]);
+  }
+  for(const format of ['decimal','fractional','american']) for(const value of [undefined,null,1,0,Infinity,NaN])
+    assert.equal(formatModelOdds(value,format,fmt),'—');
+});
 test('all 16 languages contain complete probability-first copy',()=>{
   const {probabilityFirstCopy:copy}=load('src/app/core/i18n/probability-first-copy.ts');
   const keys=Object.keys(copy('en'));

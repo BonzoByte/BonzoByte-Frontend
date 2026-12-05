@@ -670,6 +670,10 @@
     text-align: right;
 }
 
+.market-odds-cell__values.market-odds-cell__unsplit {
+    grid-template-columns: max-content;
+}
+
 .market-odds-cell__separator,
 .market-odds-cell__fraction {
     text-align: left;

@@ -7,6 +7,7 @@ import { StaticArchivesService } from '../../../core/services/static-archives.se
 import { RegionalSettingsService } from '../../../core/services/regional-settings.service';
 import { fixtureForm } from '../../../core/helpers/fixture-form';
 import { modelDecimalOdds } from '../../../core/helpers/model-odds';
+import { ModelOddsDisplayService } from '../../../core/services/model-odds-display.service';
 import { RecentMatchesComponent } from '../../../shared/ui/recent-matches/recent-matches.component';
 
 @Component({selector:'app-fixture-preview',standalone:true,imports:[CommonModule,TranslateModule,RecentMatchesComponent],
@@ -15,7 +16,7 @@ template:`
   <ng-container *ngIf="history$ | async as h"><div class="sides" *ngIf="section!=='h2h'">
     <section *ngFor="let side of h.sides">
       <strong>{{ side.name }}</strong><small *ngIf="side.country || side.rank"> {{ side.country }} <ng-container *ngIf="side.rank">· #{{ side.rank }}</ng-container></small>
-      <p *ngIf="side.odds != null">{{ 'matchDetails.fixtureOdds' | translate }}: {{ regional.number(side.odds,2) }}</p>
+      <p *ngIf="side.odds != null">{{ 'modelPerformance.modelOdds' | translate }}: {{ modelPrices.text(side.odds) }}</p>
       <p *ngIf="side.rows === undefined">{{ 'common.loading' | translate }}</p>
       <p *ngIf="side.rows === null">{{ 'matchDetails.historyUnavailable' | translate }}</p>
       <p *ngIf="side.rows?.length===0">{{ 'matchDetails.noEarlier' | translate }}</p>
@@ -29,7 +30,7 @@ template:`
 export class FixturePreviewComponent implements OnChanges {
     @Input() match!:Partial<Match>;
     @Input() section:'all'|'form'|'h2h'='all';
-    constructor(private archive:StaticArchivesService,public regional:RegionalSettingsService){}
+    constructor(private archive:StaticArchivesService,public regional:RegionalSettingsService,public modelPrices:ModelOddsDisplayService){}
     history$?:Observable<{sides:{playerId:number;name?:string;country?:string;rank?:string|number;odds:number|null;rows:ReturnType<typeof fixtureForm>|null|undefined;recent?:Match[]}[];h2h:number[]|null}>;
     ngOnChanges(){
         const m=this.match, ids=[m.player1TPId,m.player2TPId], before=m.dateTime?.slice(0,10);

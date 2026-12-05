@@ -6,7 +6,7 @@ import { tap, catchError, map, finalize, timeout } from 'rxjs/operators';
 import { expireMembership } from '../helpers/membership';
 import { Router } from '@angular/router';
 import { environment } from '@env/environment';
-import { User } from '../../core/models/user.model';
+import { isModelOddsFormat, User } from '../../core/models/user.model';
 import {
     clearAuthStorage as clearStoredAuth,
     getAccessToken as readStoredAccessToken,
@@ -38,6 +38,7 @@ function normalizeUser(u: any): User {
         provider: Array.isArray(u?.provider) ? u.provider : [],
         competitionPrivacy: { shareSettledPicks: u?.competitionPrivacy?.shareSettledPicks === true },
         presencePrivacy: { showOnlineStatus: u?.presencePrivacy?.showOnlineStatus === true },
+        modelOddsFormat: isModelOddsFormat(u?.modelOddsFormat) ? u.modelOddsFormat : undefined,
         entitlements: u?.entitlements ? {
             plan: u.entitlements.plan ?? 'free',
             isPremium: !!u.entitlements.isPremium,
@@ -202,12 +203,27 @@ export class AuthService implements OnDestroy {
 
     // Update profile data and normalize either wrapped or direct user payloads.
     updateUser(formData: FormData): Observable<User> {
-        return this.http
-            .patch<{ user: User } | User>(`${environment.apiUrl}/users/updateUserProfile`, formData)
-            .pipe(
-                map((res: any) => (res?.user ?? res) as User),
-                tap((u) => this.setUser(normalizeUser(u)))
-            );
+        const actor = this.getUser()?._id, revision = this.credentialRevision;
+        const requested = formData.get('modelOddsFormat');
+        const assertSession = () => {
+            if (!actor || this.getUser()?._id !== actor || this.credentialRevision !== revision || !this.getAccessToken())
+                throw new Error('PROFILE_SESSION_CHANGED');
+        };
+        return defer(() => {
+            assertSession();
+            return this.http.patch<{ user: User } | User>(`${environment.apiUrl}/users/updateUserProfile`, formData);
+        }).pipe(map(res => {
+            assertSession();
+            const user = 'user' in res ? res.user : res;
+            if ((user._id ?? (user as { id?: string }).id) !== actor ||
+                (requested !== null && (!isModelOddsFormat(requested) || user.modelOddsFormat !== requested)))
+                throw new Error('PROFILE_UPDATE_NOT_CONFIRMED');
+            // A membership refresh started before Save must not restore the old preference.
+            this.membershipRefreshRevision++;
+            this.refreshingMembership = false;
+            this.setUser(normalizeUser(user));
+            return user;
+        }));
     }
 
     setAuthState(v: boolean) { this._auth$.next(v); }

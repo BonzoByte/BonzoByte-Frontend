@@ -27,7 +27,7 @@
             </td>
             <td class="result-cell"><app-match-result-cell [match]="row.match" [provisional]="row.provisional"></app-match-result-cell></td>
             <td class="market-odds-cell"><div class="stacked-odds">
-                <span *ngFor="let odds of row.odds; let side = index" [class.is-your-odds]="side === row.pick.side" [title]="'matchGrid.player' + (side + 1) | translate">{{ odds === null ? '—' : regional.number(odds, 2) }}</span>
+                <span *ngFor="let odds of row.odds; let side = index" [class.is-your-odds]="side === row.pick.side" [title]="'matchGrid.player' + (side + 1) | translate">{{ odds === null ? '—' : row.pick.snapshot.oddsKind === 'model-fair' ? modelPrices.text(odds) : regional.number(odds, 2) }}</span>
             </div></td>
             <td class="prediction-cell" [ngClass]="row.model ? 'prediction-cell--' + row.model.tone : ''" [title]="'competition.snapshotNote' | translate">
                 <ng-container *ngIf="row.model as model; else unavailable">
@@ -36,7 +36,7 @@
                     <div class="prediction-cell__meta"><span>{{ 'matchGrid.' + model.label | translate }}</span><span>P{{ model.side + 1 }}</span><span *ngIf="model.demo">DEMO</span></div>
                 </ng-container>
                 <ng-template #unavailable><span class="prediction-cell__unavailable">{{ 'matchGrid.noPrediction' | translate }}</span></ng-template>
-                <div class="prediction-cell__market" *ngIf="row.market as market; else noMarket">
+                <div class="prediction-cell__market" *ngIf="row.pick.snapshot.oddsKind !== 'model-fair' && row.market as market; else noMarket">
                     <span class="prediction-cell__market-copy">{{ 'matchGrid.marketShort' | translate }} P{{ market.side + 1 }} {{ regional.number(market.probability, 1) }}% <small>&#64;{{ regional.number(market.odds, 2) }}</small></span>
                     <strong *ngIf="market.gap !== null" class="prediction-cell__gap" [title]="'matchGrid.gapHint' | translate">{{ 'matchGrid.gap' | translate:{value: signed(market.gap, 1)} }}</strong>
                 </div>
