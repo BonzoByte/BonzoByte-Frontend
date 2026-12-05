@@ -18,6 +18,7 @@ import { BbModalShellComponent } from '../../../shared/ui/bb-modal-shell.compone
 import { PROBABILITY_FIRST } from '../../../core/helpers/model-odds';
 import type { ModelOddsFormat } from '../../../core/helpers/model-odds';
 import { ModelOddsPreferenceService } from '../../../core/services/model-odds-preference.service';
+import { ModelOddsFormatHelpComponent } from '../../../shared/ui/model-odds-format-help.component';
 import { Subscription } from 'rxjs';
 
 export type MatchStatus = 'all' | 'completed' | 'incomplete' | 'not-played' | 'pending';
@@ -45,7 +46,7 @@ export type FilterPayload = {
     selector: 'app-match-filter-modal',
     standalone: true,
     templateUrl: './match-filter-modal.component.html',
-    imports: [CommonModule, FormsModule, BbModalShellComponent, TranslateModule],
+    imports: [CommonModule, FormsModule, BbModalShellComponent, TranslateModule, ModelOddsFormatHelpComponent],
     encapsulation: ViewEncapsulation.None
 })
 export class MatchFilterModalComponent implements OnChanges, OnInit, OnDestroy {

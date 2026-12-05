@@ -1537,6 +1537,8 @@
     "excluded": "Isključeno iz izračuna",
     "noPrediction": "Nema predikcije",
     "oddsFormat": "Format modelskih kvota",
+    "oddsFormatHelpLabel": "Objašnjenje formata modelskih kvota",
+    "oddsFormatHelpText": "Sva tri zapisa označavaju istu vjerovatnoću pobjede: 40 %. Mijenja se samo zapis, ne i prognoza.",
     "oddsDecimal": "Decimalne",
     "oddsFractional": "Razlomljene",
     "oddsAmerican": "Američke",

@@ -27,6 +27,7 @@ import { PredictionOverviewPreferenceService } from '../../core/services/predict
 import { QuickFilterPreferenceService, QuickFilterPreferences } from '../../core/services/quick-filter-preference.service';
 import { AccessibleClickDirective } from '../../shared/directives/accessible-click.directive';
 import { AccountAvatarComponent } from '../../shared/ui/account-avatar/account-avatar.component';
+import { ModelOddsFormatHelpComponent } from '../../shared/ui/model-odds-format-help.component';
 import { DraftUnloadGuardService } from '../../core/services/draft-unload-guard.service';
 import { BbModalShellComponent } from "@app/shared/ui/bb-modal-shell.component/bb-modal-shell.component";
 
@@ -54,7 +55,7 @@ function usernameAvailableValidator(auth: AuthService): AsyncValidatorFn {
 @Component({
     selector: 'app-user-modal',
     standalone: true,
-    imports: [TranslateModule, CommonModule, ReactiveFormsModule, MatSnackBarModule, BbModalShellComponent, AccessibleClickDirective, AccountAvatarComponent],
+    imports: [TranslateModule, CommonModule, ReactiveFormsModule, MatSnackBarModule, BbModalShellComponent, AccessibleClickDirective, AccountAvatarComponent, ModelOddsFormatHelpComponent],
     templateUrl: './user-modal.component.html',
     encapsulation: ViewEncapsulation.None
 })

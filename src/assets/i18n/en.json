@@ -1691,6 +1691,8 @@
     "excluded": "Excluded from calculations",
     "noPrediction": "No prediction",
     "oddsFormat": "Model odds format",
+    "oddsFormatHelpLabel": "About model odds formats",
+    "oddsFormatHelpText": "All three mean a 40% chance of winning. Only the notation changes, not the prediction.",
     "oddsDecimal": "Decimal",
     "oddsFractional": "Fractional",
     "oddsAmerican": "American",

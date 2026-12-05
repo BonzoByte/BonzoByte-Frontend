@@ -1537,6 +1537,8 @@
     "excluded": "Von Berechnungen ausgeschlossen",
     "noPrediction": "Keine Prognose",
     "oddsFormat": "Format der Modellquoten",
+    "oddsFormatHelpLabel": "Darstellung der Modellquoten erklärt",
+    "oddsFormatHelpText": "Alle drei Angaben stehen für dieselbe Siegchance von 40 %. Nur die Darstellung ändert sich, nicht die Prognose.",
     "oddsDecimal": "Dezimal",
     "oddsFractional": "Bruchquoten",
     "oddsAmerican": "Amerikanisch",

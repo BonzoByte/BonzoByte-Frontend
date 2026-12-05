@@ -1341,6 +1341,8 @@
     "excluded": "Exclu des calculs",
     "noPrediction": "Aucune prédiction",
     "oddsFormat": "Format des cotes du modèle",
+    "oddsFormatHelpLabel": "Comprendre les formats des cotes du modèle",
+    "oddsFormatHelpText": "Les trois formats indiquent la même probabilité de victoire : 40 %. Seule la notation change, pas la prévision.",
     "oddsDecimal": "Décimal",
     "oddsFractional": "Fractionnaire",
     "oddsAmerican": "Américain",

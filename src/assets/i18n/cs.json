@@ -1341,6 +1341,8 @@
     "excluded": "Vyloučeno z výpočtů",
     "noPrediction": "Bez predikce",
     "oddsFormat": "Formát modelových kurzů",
+    "oddsFormatHelpLabel": "Vysvětlení formátů modelových kurzů",
+    "oddsFormatHelpText": "Všechny tři zápisy vyjadřují stejnou pravděpodobnost výhry: 40 %. Mění se pouze zápis, nikoli předpověď.",
     "oddsDecimal": "Desetinné",
     "oddsFractional": "Zlomkové",
     "oddsAmerican": "Americké",

@@ -14,7 +14,9 @@
     </div>
     <div class="bb-hr" *ngIf="!probabilityFirst"></div>
     <div class="bb-section">
-        <label class="bb-section-title" for="match-filter-model-odds">{{ 'matchGrid.oddsFormat' | translate }}</label>
+        <app-model-odds-format-help panelId="match-filter-model-odds-help">
+            <label class="bb-section-title" for="match-filter-model-odds">{{ 'matchGrid.oddsFormat' | translate }}</label>
+        </app-model-odds-format-help>
         <select id="match-filter-model-odds" [ngModel]="selectedOddsFormat" (ngModelChange)="selectOddsFormat($event)" [disabled]="savingOddsFormat">
             <option value="decimal">{{ 'matchGrid.oddsDecimal' | translate }}</option>
             <option value="fractional">{{ 'matchGrid.oddsFractional' | translate }}</option>
