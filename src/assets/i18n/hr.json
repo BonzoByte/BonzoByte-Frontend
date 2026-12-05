@@ -1693,6 +1693,7 @@
     "oddsFormat": "Format modelskih kvota",
     "oddsFormatHelpLabel": "Objašnjenje formata modelskih kvota",
     "oddsFormatHelpText": "Sva tri zapisa znače istu vjerojatnost pobjede: 40 %. Mijenja se samo zapis, ne i prognoza.",
+    "oddsFormatFavouriteHelp": "Favorit (oko {{chance}} % izgleda za pobjedu). −200 znači da bi uz pobjedu 200 jedinica uloga donijelo 100 jedinica čiste dobiti.",
     "oddsDecimal": "Decimalne",
     "oddsFractional": "Razlomačke",
     "oddsAmerican": "Američke",

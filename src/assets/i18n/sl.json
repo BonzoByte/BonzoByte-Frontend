@@ -1343,6 +1343,7 @@
     "oddsFormat": "Zapis modelskih kvot",
     "oddsFormatHelpLabel": "Razlaga zapisov modelskih kvot",
     "oddsFormatHelpText": "Vsi trije zapisi pomenijo enako verjetnost zmage: 40 %. Spremeni se le zapis, ne pa napoved.",
+    "oddsFormatFavouriteHelp": "Favorit (približno {{chance}} % možnosti za zmago). Pri kvoti −200 bi vložek 200 enot ob zmagi favorita prinesel 100 enot čistega dobička.",
     "oddsDecimal": "Decimalni",
     "oddsFractional": "Ulomkovni",
     "oddsAmerican": "Ameriški",

@@ -1343,6 +1343,7 @@
     "oddsFormat": "Formato de las cuotas del modelo",
     "oddsFormatHelpLabel": "Cómo se leen las cuotas del modelo",
     "oddsFormatHelpText": "Los tres formatos indican la misma probabilidad de ganar: un 40 %. Solo cambia la notación, no el pronóstico.",
+    "oddsFormatFavouriteHelp": "Favorito (alrededor del {{chance}} % de probabilidad de ganar). −200 significa que, si gana, una apuesta de 200 unidades daría 100 de beneficio neto.",
     "oddsDecimal": "Decimal",
     "oddsFractional": "Fraccionario",
     "oddsAmerican": "Americano",

@@ -1343,6 +1343,7 @@
     "oddsFormat": "Format kursów modelu",
     "oddsFormatHelpLabel": "Objaśnienie formatów kursów modelu",
     "oddsFormatHelpText": "Wszystkie trzy zapisy oznaczają 40% szans na wygraną. Zmienia się tylko zapis, nie prognoza.",
+    "oddsFormatFavouriteHelp": "Faworyt (około {{chance}}% szans na wygraną). Przy kursie −200 stawka 200 jednostek dałaby 100 jednostek czystego zysku, gdyby faworyt wygrał.",
     "oddsDecimal": "Dziesiętny",
     "oddsFractional": "Ułamkowy",
     "oddsAmerican": "Amerykański",

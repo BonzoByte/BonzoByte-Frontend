@@ -1343,6 +1343,7 @@
     "oddsFormat": "Formát modelových kurzů",
     "oddsFormatHelpLabel": "Vysvětlení formátů modelových kurzů",
     "oddsFormatHelpText": "Všechny tři zápisy vyjadřují stejnou pravděpodobnost výhry: 40 %. Mění se pouze zápis, nikoli předpověď.",
+    "oddsFormatFavouriteHelp": "Favorit (šance na výhru přibližně {{chance}} %). −200 znamená, že při výhře by vklad 200 jednotek přinesl čistý zisk 100 jednotek.",
     "oddsDecimal": "Desetinné",
     "oddsFractional": "Zlomkové",
     "oddsAmerican": "Americké",

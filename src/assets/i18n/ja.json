@@ -1343,6 +1343,7 @@
     "oddsFormat": "モデルオッズの表示形式",
     "oddsFormatHelpLabel": "モデルオッズの表示形式について",
     "oddsFormatHelpText": "どの表記も勝率40%を表します。変わるのは表記だけで、予測は変わりません。",
+    "oddsFormatFavouriteHelp": "本命（勝率約{{chance}}%）。−200は、本命が勝った場合、200単位の賭け金に対して純利益が100単位になるという意味です。",
     "oddsDecimal": "デシマル式",
     "oddsFractional": "分数式",
     "oddsAmerican": "アメリカ式",

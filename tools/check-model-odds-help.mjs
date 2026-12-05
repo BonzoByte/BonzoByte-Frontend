@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined,headless:true});
 const url=new URL(process.argv[2] || 'https://bonzobyte.com/matches');
-const expected={hr:['2,50','Mijenja se samo zapis'],en:['2.50','Only the notation changes']};
+const expected={
+  hr:['2,50','Mijenja se samo zapis','1,50','66,67','200 jedinica uloga','100 jedinica čiste dobiti'],
+  en:['2.50','Only the notation changes','1.50','66.67','200 units','100 units of profit']
+};
 try {
   for(const [language,profile] of [['hr',false],['en',true]]){
     const ctx=await browser.newContext({locale:language,hasTouch:true,viewport:{width:1360,height:840},serviceWorkers:'block'});
@@ -30,7 +33,7 @@ try {
     }
     const modal=page.locator(profile?'app-user-modal':'app-match-filter-modal');
     const help=modal.locator('app-model-odds-format-help');
-    const button=help.getByRole('button'), panel=help.locator('p');
+    const button=help.getByRole('button'), panel=help.locator('.examples');
     const select=modal.locator(profile?'select[formControlName="modelOddsFormat"]':'#match-filter-model-odds');
     const before=await select.inputValue();
     assert.equal(before,profile?'american':'decimal');
@@ -40,6 +43,8 @@ try {
     assert.equal(await button.getAttribute('aria-expanded'),'true');
     const copy=await panel.innerText();
     assert.ok(copy.includes(expected[language][0]+' = 3/2 = +150') && copy.includes(expected[language][1]) && copy.includes('40'),copy);
+    const favourite=await panel.locator('p').nth(1).innerText();
+    assert.ok(favourite.includes(expected[language][2]+' = 1/2 = −200') && expected[language].slice(3).every(s=>favourite.includes(s)),favourite);
     await button.press('Escape');
     assert.equal(await panel.isVisible(),false); assert.equal(await select.isVisible(),true);
     await button.tap(); assert.equal(await panel.isVisible(),true);

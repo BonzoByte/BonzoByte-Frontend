@@ -16,10 +16,12 @@ import { RegionalSettingsService } from '../../core/services/regional-settings.s
           <span class="bi bi-info-circle" aria-hidden="true"></span>
         </button>
       </div>
-      <p [id]="panelId" [hidden]="!open">
-        <strong dir="ltr">{{ regional.number(2.5, 2) }} = 3/2 = +150</strong>
-        {{ 'matchGrid.oddsFormatHelpText' | translate }}
-      </p>`,
+      <div class="examples" [id]="panelId" [hidden]="!open">
+        <p><strong dir="ltr">{{ regional.number(2.5, 2) }} = 3/2 = +150</strong>
+          {{ 'matchGrid.oddsFormatHelpText' | translate }}</p>
+        <p><strong dir="ltr">{{ regional.number(1.5, 2) }} = 1/2 = −200</strong>
+          {{ 'matchGrid.oddsFormatFavouriteHelp' | translate:{chance: regional.number(100 / 1.5, 2)} }}</p>
+      </div>`,
     styles: [`
       :host { display:block; }
       .heading { display:flex; align-items:center; gap:.3rem; }
