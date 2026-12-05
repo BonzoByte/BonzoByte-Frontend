@@ -41,7 +41,7 @@ try {
     const copy=await panel.innerText();
     assert.ok(copy.includes(expected[language][0]+' = 3/2 = +150') && copy.includes(expected[language][1]) && copy.includes('40'),copy);
     await button.press('Escape');
-    assert.equal(await panel.isVisible(),false); assert.equal(await modal.isVisible(),true);
+    assert.equal(await panel.isVisible(),false); assert.equal(await select.isVisible(),true);
     await button.tap(); assert.equal(await panel.isVisible(),true);
     await button.click(); assert.equal(await panel.isVisible(),false);
     assert.equal(await select.inputValue(),before);
