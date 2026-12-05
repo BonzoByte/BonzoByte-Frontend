@@ -1,6 +1,7 @@
 import { dayAt, planArchiveDay, type ArchiveDayWindow, type SourceTimePrecision } from '../i18n/archive-day-window';
 import { matchDisplayTime, offsetInstant } from '../i18n/display-time';
 import { sourceCalendarDate } from '../i18n/regional-format';
+import { betaMatchWindowOpen } from './public-match-access';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 
@@ -19,7 +20,7 @@ export const forecastAudienceKey = (user?:DetailsAccessUser|null) =>
 
 export interface ClientDetailsAccessDecision {
   locked: boolean;
-  reason: 'finished' | 'privileged' | 'archive' | 'time-unlocked' | 'future-locked' |
+  reason: 'finished' | 'privileged' | 'public-beta' | 'archive' | 'time-unlocked' | 'future-locked' |
     'unknown-time-locked' | 'invalid-start' | 'server-locked';
   unlocksAt: string | null;
 }
@@ -44,6 +45,7 @@ export function evaluateMatchAccess(
   // The announced roster can still be open when its separately verified final arrives.
   // This affects visibility only; never synthesize a start, result or scored forecast.
   if (!match.locked && (isFinishedValue(match.isFinished ?? match.l03) || confirmedPublicFinal)) return open('finished');
+  if (!match.locked && betaMatchWindowOpen()) return open('public-beta');
   if (!match.locked && hasPrivilegedDetailsAccess(user)) return open('privileged');
   const window = localAccessDay(zone, now);
   const raw = match.dateTime ?? '';
