@@ -50,6 +50,11 @@ export async function serveFixtures({request,day,fetcher,headers,now=Date.now()}
             ids.add(row.id);
             const start=validTime(row.start)&&local.format(Date.parse(row.start))===day?row.start:null;
             const g=grid(row.grid,now);
+            const until=row.grid?.preparingUntil;
+            if(g && !g.forecast && g.estimate==null && !g.insufficient && Number.isSafeInteger(until) &&
+                now<until && until<=now+91*60000 && day>=today && (start?Date.parse(start)>now:day>today)){
+                g.preparingUntil=Math.min(until,start?Date.parse(start):Infinity);
+            }
             matches.push({id:row.id,names:row.names,start,...(g?{grid:g}:{})});
         }
         return send(200,{day,zone,observedAt:p.observedAt,matches});

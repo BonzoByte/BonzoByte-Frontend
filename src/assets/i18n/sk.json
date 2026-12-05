@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "Kurzy nie sú dostupné",
     "excluded": "Vylúčené z výpočtov",
     "noPrediction": "Bez predikcie",
+    "preparingPrediction": "Predikcia sa pripravuje",
     "marketShort": "Trh",
     "gapHint": "Rozdiel medzi modelom a férovou trhovou pravdepodobnosťou pred zápasom; nejde o výsledok ani realizovaný výnos",
     "marketOdds": "Trhové kurzy",

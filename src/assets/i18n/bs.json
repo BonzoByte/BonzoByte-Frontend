@@ -1536,6 +1536,7 @@
     "oddsUnavailable": "Koeficijenti nisu dostupni",
     "excluded": "Isključeno iz izračuna",
     "noPrediction": "Nema predikcije",
+    "preparingPrediction": "Prognoza u pripremi",
     "marketShort": "Trž.",
     "gapHint": "Razlika između vjerovatnosti modela i fer tržišne vjerovatnosti prije meča; nije rezultat ni ostvareni povrat",
     "marketOdds": "Tržišni koeficijenti",

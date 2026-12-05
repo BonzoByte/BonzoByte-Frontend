@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "Quote non disponibili",
     "excluded": "Escluso dai calcoli",
     "noPrediction": "Nessuna previsione",
+    "preparingPrediction": "Pronostico in preparazione",
     "marketShort": "Merc.",
     "gapHint": "Differenza pre-incontro tra modello e probabilità equa di mercato; non è un risultato né un rendimento realizzato",
     "marketOdds": "Quote di mercato",

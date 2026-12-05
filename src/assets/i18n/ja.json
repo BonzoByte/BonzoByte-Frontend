@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "オッズなし",
     "excluded": "計算対象外",
     "noPrediction": "予測なし",
+    "preparingPrediction": "予測を準備中",
     "marketShort": "市場",
     "gapHint": "モデルとフェア市場確率の試合前の差です。結果や実現利益ではありません",
     "marketOdds": "市場オッズ",

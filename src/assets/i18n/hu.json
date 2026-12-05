@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "A szorzók nem érhetők el",
     "excluded": "Kizárva a számításokból",
     "noPrediction": "Nincs előrejelzés",
+    "preparingPrediction": "Az előrejelzés készül",
     "marketShort": "Piac",
     "gapHint": "A modell és a fair piaci valószínűség mérkőzés előtti különbsége; nem eredmény és nem realizált hozam",
     "marketOdds": "Piaci szorzók",

@@ -3267,7 +3267,12 @@ export class MatchesComponent implements OnInit, OnDestroy {
     rowPresentation(match: Match): MatchRowPresentation {
         const issuedMode=this.probabilityFirst&&this.viewMode==='daily';
         const fast=issuedMode?this.provisionalResult(match)?.result:undefined;
-        const context = `${this.regional.language()}|${this.regional.timeZone()}|${this.plBasis}|${new Date().toDateString()}|${issuedMode}|${fast??''}`;
+        const now=Date.now();
+        const preparing=issuedMode && (match.forecastPreparingUntil??0)>now && !fast &&
+            !match.isFinished && !match.result && !match.resultDetails && !match.dateModelInsufficientHistory &&
+            !this.hasResultQualityHold(match) && (match.plannedStartUtc?Date.parse(match.plannedStartUtc)>now:
+                match.dateTime.slice(0,10)>dayAt(now,'Europe/Zagreb'));
+        const context = `${this.regional.language()}|${this.regional.timeZone()}|${this.plBasis}|${new Date().toDateString()}|${issuedMode}|${fast??''}|${preparing}`;
         const record = match as unknown as Record<string,unknown>;
         const cached = this.rowPresentationCache.get(match);
         if (cached?.context === context && cached.keys.length === Object.keys(record).length &&
@@ -3318,6 +3323,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
             predictionTitle:display ? this.regional.text(estimateHint) :
                 isEven ? this.regional.text('modelPerformance.evenMatch') :
                 lackOfHistory ? this.regional.text('modelPerformance.historyNotice') : pick ? this.regional.text('modelPerformance.forecastHint') :
+                preparing && !prediction ? this.regional.text('matchGrid.preparingPrediction') :
                 grade && prediction ? this.regional.text('matchGrid.modelComparisonRule') :
                 ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionTooltip(match),
             outcome:grade&&prediction ? this.regional.text(grade.outcome==='correct'?'matchGrid.correct':grade.outcome==='incorrect'?
@@ -3325,7 +3331,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 display ? this.regional.text('matchGrid.estimateOnly') :
                     ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionOutcomeLabel(match),
             predictionUnavailable:this.regional.text(lackOfHistory ? 'modelPerformance.insufficientHistory' :
-                this.hasResultQualityHold(match) ? 'matchGrid.excluded' : 'matchGrid.noPrediction'),
+                this.hasResultQualityHold(match) ? 'matchGrid.excluded' : preparing ? 'matchGrid.preparingPrediction' : 'matchGrid.noPrediction'),
             market, marketDecimal:market?this.formatDecimalOdds(market.decimalOdds):'', marketLabel:this.getMarketOddsLabel(match),
             pl:this.probabilityFirst?'—':this.formatPL(match), plClass:this.probabilityFirst?'':this.getPLClass(match), plTitle:this.probabilityFirst?'':this.getPLTooltip(match), historicalPl:!this.probabilityFirst&&this.isHistoricalPL(match),
         };

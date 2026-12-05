@@ -20,6 +20,11 @@ test('shared match grid exposes only tournament, public player attributes and ve
     assert.equal((await fetch({...grid,estimate:.56})).grid.estimate,undefined);
     assert.equal((await fetch({...grid,forecast:{p:1.4,at:grid.forecast.at}})).grid.forecast,undefined);
     assert.equal((await fetch({...grid,forecast:{p:.72,at:'2026-11-28T00:00:00Z'}})).grid.forecast,undefined);
+    const work={...grid,forecast:null,preparingUntil:now+60000};
+    assert.equal((await fetch(work)).grid.preparingUntil,now+60000);
+    for(const extra of [{forecast:grid.forecast},{estimate:0.5},{insufficient:true},{preparingUntil:now},{preparingUntil:'tomorrow'}]){
+        assert.equal((await fetch({...work,...extra})).grid.preparingUntil,undefined);
+    }
 });
 test('public list uses Zagreb calendar day, preserves unknown times and strips non-schedule fields',async()=>{
     const r=await send({...example,matches:example.matches.map(x=>({...x,odds:3,grade:'win'}))});

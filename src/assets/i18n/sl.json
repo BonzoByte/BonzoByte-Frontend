@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "Kvote niso na voljo",
     "excluded": "Izključeno iz izračunov",
     "noPrediction": "Brez napovedi",
+    "preparingPrediction": "Napoved v pripravi",
     "marketShort": "Trg",
     "gapHint": "Razlika med modelom in pošteno tržno verjetnostjo pred dvobojem; ne gre za rezultat ali realiziran donos",
     "marketOdds": "Tržne kvote",

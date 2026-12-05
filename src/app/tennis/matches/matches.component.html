@@ -472,7 +472,7 @@
                                     </div>
                                 </ng-container>
                                 <ng-template #noVerifiedOdds>
-                                    <span class="market-odds-cell__unavailable" [attr.aria-label]="(probabilityFirst ? 'matchGrid.noPrediction' : 'matchGrid.oddsUnavailable') | translate">—</span>
+                                    <span class="market-odds-cell__unavailable" [attr.aria-label]="probabilityFirst ? view.predictionUnavailable : ('matchGrid.oddsUnavailable' | translate)">—</span>
                                 </ng-template>
                             </td>
 

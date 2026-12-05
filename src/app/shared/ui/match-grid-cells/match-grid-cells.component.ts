@@ -14,6 +14,7 @@ export interface MatchResultCell { result: string; sets: string; qualityHold?: b
     changeDetection: ChangeDetectionStrategy.OnPush, styleUrls: ['./match-grid-cells.component.scss'],
     template: `<div class="shared-matchup matchup-cell__content"><span *ngFor="let player of players" class="shared-player matchup-player" [class.is-selected]="selectedSide === player.side" [class.is-your-pick]="selectedSide === player.side" [class.predicted-player-cell]="selectedSide === player.side">
       <span *ngIf="player.flag !== 'un'" class="fi" [ngClass]="'fi-' + player.flag" [title]="player.country" aria-hidden="true"></span>
+      <span *ngIf="player.flag === 'un' && (player.country === 'World' || player.name.includes('(WLD)'))" title="World (WLD)" aria-hidden="true">🌐</span>
       <button *ngIf="canOpen(player.id); else text" type="button" class="shared-entity-link player-link responsive-label" [title]="player.name"
         [attr.aria-label]="('catalog.playerDetails' | translate) + ': ' + player.name" (click)="playerOpened.emit(player.side)">
         <span class="shared-full player-name responsive-label__full" [title]="player.name">{{ player.name }}</span><span class="shared-compact responsive-label__compact">{{ player.compact }}</span></button>

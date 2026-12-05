@@ -1536,6 +1536,7 @@
     "oddsUnavailable": "Quoten nicht verfügbar",
     "excluded": "Von Berechnungen ausgeschlossen",
     "noPrediction": "Keine Prognose",
+    "preparingPrediction": "Prognose in Vorbereitung",
     "marketShort": "Markt",
     "gapHint": "Differenz zwischen Modell- und fairer Marktwahrscheinlichkeit vor dem Match; kein Ergebnis und keine realisierte Rendite",
     "marketOdds": "Marktquoten",

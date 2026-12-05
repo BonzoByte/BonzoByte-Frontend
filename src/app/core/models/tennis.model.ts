@@ -153,6 +153,7 @@ export interface Match {
   /** Display only. Never a timely forecast, model-performance observation, or game input. */
   retrospectiveModelDisplay?: { player1: number; player2: number; dateOnly?: boolean };
   dateModelInsufficientHistory?: boolean;
+  forecastPreparingUntil?: number;
   matchTPId: number;
   // _id: number;
   isFinished: boolean;

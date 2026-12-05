@@ -1340,6 +1340,7 @@
     "oddsUnavailable": "Odds indisponíveis",
     "excluded": "Excluído dos cálculos",
     "noPrediction": "Sem previsão",
+    "preparingPrediction": "Previsão em preparação",
     "marketShort": "Merc.",
     "gapHint": "Diferença pré-partida entre o modelo e a probabilidade justa do mercado; não é resultado nem retorno realizado",
     "marketOdds": "Odds do mercado",

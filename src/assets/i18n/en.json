@@ -1690,6 +1690,7 @@
     "oddsUnavailable": "Odds unavailable",
     "excluded": "Excluded from calculations",
     "noPrediction": "No prediction",
+    "preparingPrediction": "Prediction in preparation",
     "marketShort": "Mkt",
     "gapHint": "Pre-match difference between model and fair market probability; not a result or realized return",
     "marketOdds": "Market odds",
