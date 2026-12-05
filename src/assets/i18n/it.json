@@ -1342,7 +1342,7 @@
     "noPrediction": "Nessuna previsione",
     "oddsFormat": "Formato delle quote del modello",
     "oddsFormatHelpLabel": "Come leggere le quote del modello",
-    "oddsFormatHelpText": "Tutti e tre i formati indicano la stessa probabilità di vittoria: il 40%. Cambia solo il modo di scriverla, non la previsione.",
+    "oddsFormatHelpText": "Tutti e tre i formati indicano la stessa probabilità di vittoria: il 40%. Cambia solo il modo di scriverla, non la previsione. +150 significa che, se il giocatore vince, una puntata di 100 unità dà un profitto netto di 150 unità.",
     "oddsFormatFavouriteHelp": "Favorito (probabilità di vittoria di circa il {{chance}}%). A −200, una puntata di 200 unità darebbe un profitto netto di 100 unità se il favorito vincesse.",
     "oddsDecimal": "Decimale",
     "oddsFractional": "Frazionario",

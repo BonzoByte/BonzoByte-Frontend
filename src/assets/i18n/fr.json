@@ -1342,7 +1342,7 @@
     "noPrediction": "Aucune prédiction",
     "oddsFormat": "Format des cotes du modèle",
     "oddsFormatHelpLabel": "Comprendre les formats des cotes du modèle",
-    "oddsFormatHelpText": "Les trois formats indiquent la même probabilité de victoire : 40 %. Seule la notation change, pas la prévision.",
+    "oddsFormatHelpText": "Les trois formats indiquent la même probabilité de victoire : 40 %. Seule la notation change, pas la prévision. À +150, si le joueur gagne, une mise de 100 unités rapporte un bénéfice net de 150 unités.",
     "oddsFormatFavouriteHelp": "Favori (environ {{chance}} % de chances de gagner). À −200, une mise de 200 unités rapporterait un bénéfice net de 100 unités si le favori gagne.",
     "oddsDecimal": "Décimal",
     "oddsFractional": "Fractionnaire",

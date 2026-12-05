@@ -1692,7 +1692,7 @@
     "noPrediction": "No prediction",
     "oddsFormat": "Model odds format",
     "oddsFormatHelpLabel": "About model odds formats",
-    "oddsFormatHelpText": "All three mean a 40% chance of winning. Only the notation changes, not the prediction.",
+    "oddsFormatHelpText": "All three mean a 40% chance of winning. Only the notation changes, not the prediction. +150 means a stake of 100 units would earn 150 units of profit if the player wins.",
     "oddsFormatFavouriteHelp": "Favourite (about a {{chance}}% chance of winning). −200 means a stake of 200 units would earn 100 units of profit if the favourite wins.",
     "oddsDecimal": "Decimal",
     "oddsFractional": "Fractional",

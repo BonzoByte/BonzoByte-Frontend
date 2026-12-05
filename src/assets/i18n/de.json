@@ -1538,7 +1538,7 @@
     "noPrediction": "Keine Prognose",
     "oddsFormat": "Format der Modellquoten",
     "oddsFormatHelpLabel": "Darstellung der Modellquoten erklärt",
-    "oddsFormatHelpText": "Alle drei Angaben stehen für dieselbe Siegchance von 40 %. Nur die Darstellung ändert sich, nicht die Prognose.",
+    "oddsFormatHelpText": "Alle drei Angaben stehen für dieselbe Siegchance von 40 %. Nur die Darstellung ändert sich, nicht die Prognose. Bei +150 würden 100 Einheiten Einsatz einen Reingewinn von 150 Einheiten bringen, wenn der Spieler gewinnt.",
     "oddsFormatFavouriteHelp": "Favorit (Siegchance etwa {{chance}} %). Bei −200 würden 200 Einheiten Einsatz im Erfolgsfall 100 Einheiten Reingewinn bringen.",
     "oddsDecimal": "Dezimal",
     "oddsFractional": "Bruchquoten",

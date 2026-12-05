@@ -1342,7 +1342,7 @@
     "noPrediction": "Bez predikcie",
     "oddsFormat": "Formát modelových kurzov",
     "oddsFormatHelpLabel": "Vysvetlenie formátov modelových kurzov",
-    "oddsFormatHelpText": "Všetky tri zápisy vyjadrujú rovnakú pravdepodobnosť výhry: 40 %. Mení sa iba zápis, nie predpoveď.",
+    "oddsFormatHelpText": "Všetky tri zápisy vyjadrujú rovnakú pravdepodobnosť výhry: 40 %. Mení sa iba zápis, nie predpoveď. Pri kurze +150 by vklad 100 jednotiek priniesol čistý zisk 150 jednotiek, ak by hráč vyhral.",
     "oddsFormatFavouriteHelp": "Favorit (šanca na výhru približne {{chance}} %). Pri kurze −200 by vklad 200 jednotiek priniesol čistý zisk 100 jednotiek, ak by favorit vyhral.",
     "oddsDecimal": "Desatinný",
     "oddsFractional": "Zlomkový",

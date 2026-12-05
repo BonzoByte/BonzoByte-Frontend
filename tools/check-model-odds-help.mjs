@@ -43,6 +43,10 @@ try {
     assert.equal(await button.getAttribute('aria-expanded'),'true');
     const copy=await panel.innerText();
     assert.ok(copy.includes(expected[language][0]+' = 3/2 = +150') && copy.includes(expected[language][1]) && copy.includes('40'),copy);
+    const positive=await panel.locator('p').first().innerText();
+    assert.ok(positive.includes(language==='hr'
+      ? 'ako igrač pobijedi, ulog od 100 jedinica donio 150 jedinica čiste dobiti'
+      : 'a stake of 100 units would earn 150 units of profit if the player wins'),positive);
     const favourite=await panel.locator('p').nth(1).innerText();
     assert.ok(favourite.includes(expected[language][2]+' = 1/2 = −200') && expected[language].slice(3).every(s=>favourite.includes(s)),favourite);
     await button.press('Escape');

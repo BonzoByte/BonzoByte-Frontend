@@ -1342,7 +1342,7 @@
     "noPrediction": "Sem previsão",
     "oddsFormat": "Formato das odds do modelo",
     "oddsFormatHelpLabel": "Entenda os formatos das odds do modelo",
-    "oddsFormatHelpText": "Os três formatos indicam a mesma chance de vitória: 40%. Só muda a forma de exibição, não a previsão.",
+    "oddsFormatHelpText": "Os três formatos indicam a mesma chance de vitória: 40%. Só muda a forma de exibição, não a previsão. A odd +150 significa que, se o jogador vencer, uma aposta de 100 unidades renderia 150 unidades de lucro líquido.",
     "oddsFormatFavouriteHelp": "Favorito (cerca de {{chance}}% de chance de vitória). A odd −200 significa que, se o favorito vencer, uma aposta de 200 unidades renderia 100 unidades de lucro líquido.",
     "oddsDecimal": "Decimal",
     "oddsFractional": "Fracionário",

@@ -1342,7 +1342,7 @@
     "noPrediction": "Nincs előrejelzés",
     "oddsFormat": "Modellalapú oddsok formátuma",
     "oddsFormatHelpLabel": "A modellalapú oddsok formátumainak magyarázata",
-    "oddsFormatHelpText": "Mindhárom jelölés 40%-os győzelmi esélyt jelent. Csak az írásmód változik, az előrejelzés nem.",
+    "oddsFormatHelpText": "Mindhárom jelölés 40%-os győzelmi esélyt jelent. Csak az írásmód változik, az előrejelzés nem. A +150 azt jelenti, hogy ha a játékos nyer, 100 egységnyi tét 150 egység tiszta nyereséget hoz.",
     "oddsFormatFavouriteHelp": "Esélyes (a győzelem esélye kb. {{chance}}%). A −200 azt jelenti, hogy az esélyes győzelme esetén 200 egységnyi tét 100 egység tiszta nyereséget hozna.",
     "oddsDecimal": "Decimális",
     "oddsFractional": "Tört",
