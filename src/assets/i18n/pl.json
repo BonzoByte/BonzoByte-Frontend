@@ -989,6 +989,7 @@
     "indoors": "W hali"
   },
   "catalog": {
+    "latestTsMovement": "TS przed meczem: {{before}} → po meczu: {{after}}\nZmiana: {{delta}}",
     "latestMatchMissing": "Brak potwierdzonego meczu dla tej ostatniej oceny.",
     "peakOpponent": "Przeciwnik: {{name}}",
     "peakMatchMissing": "Brak potwierdzonego meczu dla tego maksimum.",

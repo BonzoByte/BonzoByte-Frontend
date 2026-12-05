@@ -1604,6 +1604,7 @@
     "pending": "Ausstehend"
   },
   "catalog": {
+    "latestTsMovement": "TS vorher: {{before}} → nachher: {{after}}\nÄnderung: {{delta}}",
     "latestMatchMissing": "Für die jüngste Wertung ist kein Match bestätigt.",
     "peakOpponent": "Gegen: {{name}}",
     "peakMatchMissing": "Für diesen Höchstwert ist kein Match bestätigt.",

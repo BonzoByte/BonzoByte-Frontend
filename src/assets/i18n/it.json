@@ -989,6 +989,7 @@
     "indoors": "Al coperto"
   },
   "catalog": {
+    "latestTsMovement": "TS prima: {{before}} → dopo: {{after}}\nVariazione: {{delta}}",
     "latestMatchMissing": "Nessun incontro verificato per questa ultima valutazione.",
     "peakOpponent": "Contro: {{name}}",
     "peakMatchMissing": "Nessun incontro verificato per questo picco.",

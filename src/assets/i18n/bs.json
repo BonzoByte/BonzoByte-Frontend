@@ -1604,6 +1604,7 @@
     "pending": "Na čekanju"
   },
   "catalog": {
+    "latestTsMovement": "TS prije: {{before}} → poslije: {{after}}\nPromjena: {{delta}}",
     "latestMatchMissing": "Nema potvrđenog meča za ovu posljednju ocjenu.",
     "peakOpponent": "Protivnik: {{name}}",
     "peakMatchMissing": "Nema potvrđenog meča za ovaj vrhunac.",

@@ -50,6 +50,7 @@ function named(r){
 }
 function detail(r){
   return {m001:r.tp,m002:r.edition,m003:r.at,m004:pid,m005:r.other,m010:r.score.replace(':',''),m011:r.score+' '+r.sets,m023:r.value,
+    m027:r===latest?41.38564976096224:41.55366406502554,
     m656:true,q:{MatchId:r.id},p1:{p01:pid,p02:self},p2:{p01:r.other,p02:r.opp},t:{t01:r.edition,t02:r.event,t13:'ATP'},n:null,o:[]};
 }
 function fixtures(){
@@ -83,6 +84,8 @@ function fixtures(){
     const bytes=body=>route.fulfill({headers,body,contentType:'application/octet-stream'});
     if(p==='/api/archives/players/manifest')return json({players:{url:slug,version}});
     if(p==='/api/archives/players/index/'+slug)return bytes(indexBytes);
+    if(p==='/api/archives/match-details/'+(tail+1))return bytes(pack({m001:tail+1,q:{MatchId:1999998},m002:latest.edition,m003:day,
+      m004:790005,m005:rated25.id,m656:true,m027:99,m023:99,m029:25.296,m025:25}));
     const player=/^\/api\/archives\/players\/(ts|matches)\/(\d+)$/.exec(p);
     if(player&&series.has(+player[2]))return bytes(player[1]==='matches'?pack(members.get(+player[2])||[]):+player[2]===pid?sinnerBytes:pack(series.get(+player[2])));
     for(const r of [peak,latest]){
@@ -151,6 +154,10 @@ async function check(mobile){
       const tip=tipFor(kind);await V(tip).toBeVisible();
       await V.poll(async()=>hasName(await tip.innerText(),r.opp),{message:kind+' must name '+r.opp}).toBe(true);
       assert.ok(!hasName(await tip.innerText(),r===peak?latest.opp:peak.opp),'Cross-metric tooltip bleed');
+      if(kind==='latest'){
+        await V(tip).toContainText('TS before: 41.39 → after: 41.45');
+        await V(tip).toContainText('Change: +0.06');
+      }else await V(tip).not.toContainText('Change:');
       const id=await tip.getAttribute('id');
       assert.ok(id&&(await button(kind).getAttribute('aria-describedby')||'').split(/\s+/).includes(id),'Tooltip not associated with '+kind);
     };
@@ -191,6 +198,13 @@ async function check(mobile){
     const tail=h.s.M_ALL.at(-1);assert.deepEqual([tail.m,tail.t,tail.d],[latest.tp,latest.value,latest.at]);
     const hits=members.filter(r=>r.l01===tail.m);assert.equal(hits.length,1);
     assert.deepEqual([hits[0].l44,hits[0].l13,hits[0].l20,hits[0].l40,hits[0].l03],[latest.id,pid,latest.other,true,true]);
+    if(live&&!mobile){
+      // Independent loss on the opposite side. Delta from the rounded endpoints would incorrectly read -0.28.
+      const {row:hingis}=await select(431575,'Hingis Martina');
+      await hingis.locator('.player-latest-button').hover();
+      const tip=tipFor('latest');await V(tip).toContainText('Rushiti Arlinda');
+      await V(tip).toContainText('TS before: 35.99 → after: 35.71');await V(tip).toContainText('Change: -0.29');
+    }
     if(!live&&!mobile){
       const withheld=await select(missing.id,missing.name),b=withheld.row.locator('.player-latest-button');
       await V(b).toHaveText('30.00');const before=requests.length;await b.hover();
@@ -199,12 +213,14 @@ async function check(mobile){
       assert.ok(!requests.slice(before).some(p=>/match-links\/|match-details\//.test(p)),'Unpublished tail must not fall back to earlier exact rating');
       const rated=await select(rated25.id,rated25.name),control=rated.row.locator('.player-latest-button');
       await V(control).toHaveText('25.00');await control.hover();await V(tipFor('latest')).toContainText('QA Rated Opponent');
+      await V(tipFor('latest')).toContainText('TS before: 25.30 → after: 25.00');
+      await V(tipFor('latest')).toContainText('Change: -0.30');
     }
     for(const url of addresses)for(const id of [pid,peak.tp,latest.tp,peak.other,latest.other,peak.edition,latest.edition])
       assert.ok(!new RegExp('(?:^|\\D)'+id+'(?:\\D|$)').test(url),'Source ID leaked in browser address '+url);
     assert.deepEqual(errors,[],'Uncaught browser errors');
     console.log(JSON.stringify({mode:live?'live-unmocked':'offline-fixture',width,initialEntityReads:0,pageOne,historyPoints:h.s.M_ALL.length,
-      latest:{value:latest.value,opponent:latest.opp,canonical:latest.id,score:latest.score},peakSwitchAndKeyboard:!mobile,coldTapAndBack:mobile,
+      latest:{value:latest.value,opponent:latest.opp,canonical:latest.id,score:latest.score},...(!mobile?{sinnerTooltip:'41.39 → 41.45; +0.06',...(live?{hingisTooltip:'35.99 → 35.71; -0.29'}:{})}:{}),peakSwitchAndKeyboard:!mobile,coldTapAndBack:mobile,
       zeroRatedInitial:'inert 25.00',...(!live&&!mobile?{heldTail:'no fallback',rated25:'P2 opponent shown'}:{})}));
   }finally{await context.close();}
 }

@@ -1769,6 +1769,7 @@
     "pending": "Na čekanju"
   },
   "catalog": {
+    "latestTsMovement": "TS prije: {{before}} → poslije: {{after}}\nPromjena: {{delta}}",
     "latestMatchMissing": "Nije potvrđeno iz kojeg meča dolazi ovaj rejting.",
     "peakOpponent": "Protivnik: {{name}}",
     "peakMatchMissing": "Nema potvrđenog meča za ovaj vrhunac.",

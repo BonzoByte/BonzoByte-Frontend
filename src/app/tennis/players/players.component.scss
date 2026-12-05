@@ -87,6 +87,7 @@
 .players-page :is(.player-peak-button, .player-latest-button)[aria-disabled="true"] { color: inherit; text-decoration: none; cursor: default; }
 .players-page :is(.player-peak-button, .player-latest-button):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 :is(.player-peak-tooltip, .player-latest-tooltip) { z-index: var(--z-header); }
+.player-latest-tooltip .tooltip-inner { white-space: pre-line; }
 :is(.player-peak-tooltip, .player-latest-tooltip) .tooltip-inner {
     max-width: min(22rem, 90vw);
     padding: 5px 8px;

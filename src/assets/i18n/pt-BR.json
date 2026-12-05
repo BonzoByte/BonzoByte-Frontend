@@ -884,6 +884,7 @@
     "indoors": "Coberto"
   },
   "catalog": {
+    "latestTsMovement": "TS antes: {{before}} → depois: {{after}}\nVariação: {{delta}}",
     "latestMatchMissing": "Não há partida verificada para esta última pontuação.",
     "peakOpponent": "Adversário: {{name}}",
     "peakMatchMissing": "Não há partida verificada para este pico.",

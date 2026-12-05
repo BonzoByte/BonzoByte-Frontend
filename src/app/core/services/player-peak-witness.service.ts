@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { defer, map, Observable, of, switchMap, timeout } from 'rxjs';
+import { catchError, defer, map, Observable, of, switchMap, timeout } from 'rxjs';
 import brotliDecompress from 'brotli/decompress';
 import { environment } from '@env/environment';
 import { decodeArchiveJson } from '../helpers/decode-archive-json';
@@ -14,6 +14,7 @@ export type PlayerWitnessKind = 'peak'|'latest';
 export interface PlayerPeakWitness {
   matchId:number; matchTPId:number; dateTime:string;
   player1Name:string; player2Name:string; opponentName:string;
+  ratingChange?: {before:number; after:number};
 }
 type Point = {tp:number; day:string};
 type Row = Record<string,unknown>;
@@ -22,6 +23,20 @@ const id=(v:unknown):v is number=>typeof v==='number' && Number.isSafeInteger(v)
 const name=(v:unknown):v is string=>typeof v==='string' && !!v.trim() && v.length<=240 && !/[<>\p{Cc}\p{Cf}]/u.test(v);
 const digest=(v:unknown):v is string=>typeof v==='string' && /^[a-f0-9]{64}$/.test(v);
 const retry=():never=>{throw new Error('PEAK_SOURCE_CHANGED_OR_UNAVAILABLE');};
+
+/** Global Match means from this fixture, for the same player and side as the public membership. */
+export function withRatingChange(w:PlayerPeakWitness, player:PlayerRating, member:unknown, detail:unknown):PlayerPeakWitness {
+  if (!object(member)||!object(detail)||!object(detail['q'])||detail['q']['MatchId']!==w.matchId||
+      detail['m001']!==w.matchTPId||detail['m656']!==true||detail['m002']!==member['l32']||
+      detail['m004']!==member['l13']||detail['m005']!==member['l20']||
+      typeof detail['m003']!=='string'||sourceCalendarDate(detail['m003'])!==sourceCalendarDate(w.dateTime)) return w;
+  const left=player.playerTPId===detail['m004'];
+  if (!left && player.playerTPId!==detail['m005']) return w;
+  const before=detail[left?'m027':'m029'], after=detail[left?'m023':'m025'];
+  if (typeof before!=='number'||typeof after!=='number'||!Number.isFinite(before)||!Number.isFinite(after)||
+      !Number.isFinite(after-before)||after!==player.currentTsMean) return w;
+  return {...w,ratingChange:{before,after}};
+}
 
 /** Global Match POST points include explicit publication holds. Never choose a lesser available point. */
 export function exactPeakPoints(player:PlayerRating,history:unknown):Point[] {
@@ -115,7 +130,22 @@ export class PlayerPeakWitnessService {
           return read('ts').pipe(switchMap(raw=>{
             const exact=kind==='latest'?latestPoint(player,raw,ratingHistoryMatches):exactPeakPoints(player,raw);
             if(!exact.length)return of(null);
-            return read('matches').pipe(map(rows=>joinPeak(player,exact,rows)));
+            return read('matches').pipe(switchMap(rows=>{
+              const w=joinPeak(player,exact,rows);
+              if (!w || kind!=='latest') return of(w);
+              const member=(rows as unknown[]).find(row=>object(row)&&row['l01']===w.matchTPId);
+              // Only this already verified, public fixture may supply its PRE value.
+              // A missing snapshot doesn't invalidate the opponent/link proven above.
+              return this.http.get(base+'/match-details/'+w.matchTPId,{responseType:'arraybuffer',observe:'response'}).pipe(
+                timeout(10000),catchError((err:unknown)=>{
+                  if (user!==this.auth.getUser() || err instanceof HttpErrorResponse && [401,403].includes(err.status)) return retry();
+                  return of(null);
+                }),map(r=>{
+                  if (user!==this.auth.getUser() || r && r.headers.get('X-BB-Release')!==release) return retry();
+                  if (!r?.body) return w;
+                  return withRatingChange(w,player,member,decodeArchiveJson<unknown>(r.body,brotliDecompress));
+                }));
+            }));
           }));
         })
       );

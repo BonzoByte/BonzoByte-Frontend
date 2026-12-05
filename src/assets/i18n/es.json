@@ -884,6 +884,7 @@
     "indoors": "Interior"
   },
   "catalog": {
+    "latestTsMovement": "TS antes: {{before}} → después: {{after}}\nCambio: {{delta}}",
     "latestMatchMissing": "No hay un partido verificado para esta última puntuación.",
     "peakOpponent": "Rival: {{name}}",
     "peakMatchMissing": "No hay un partido verificado para este máximo.",

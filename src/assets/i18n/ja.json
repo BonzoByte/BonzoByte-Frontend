@@ -884,6 +884,7 @@
     "indoors": "屋内"
   },
   "catalog": {
+    "latestTsMovement": "試合前のTS: {{before}} → 試合後: {{after}}\n変化量: {{delta}}",
     "latestMatchMissing": "この最新のレーティングに対応する試合は確認できていません。",
     "peakOpponent": "対戦相手：{{name}}",
     "peakMatchMissing": "この最高値に対応する試合は確認できていません。",

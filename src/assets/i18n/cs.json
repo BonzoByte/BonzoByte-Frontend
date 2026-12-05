@@ -989,6 +989,7 @@
     "indoors": "V hale"
   },
   "catalog": {
+    "latestTsMovement": "TS před zápasem: {{before}} → po zápase: {{after}}\nZměna: {{delta}}",
     "latestMatchMissing": "Pro toto poslední hodnocení není ověřený zápas.",
     "peakOpponent": "Soupeř: {{name}}",
     "peakMatchMissing": "Pro toto maximum není ověřený zápas.",

@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { PlayerPeakWitnessService, PlayerPeakWitness, exactPeakPoints, joinPeak } from './player-peak-witness.service';
+import { PlayerPeakWitnessService, PlayerPeakWitness, exactPeakPoints, joinPeak, withRatingChange } from './player-peak-witness.service';
 import { StaticArchivesService } from './static-archives.service';
 import { AuthService } from './auth.service';
 import { PlayerTsHistoryRaw } from '../models/player-details.model';
@@ -93,6 +93,10 @@ describe('PlayerPeakWitnessService: lazy, release-bound public requests',()=>{
   });
   const latest={...player,currentTsMean:32.50002};
   const lastTP=tp-10,lastID=mid-10;
+  const detailPath='/api/archives/match-details/';
+  const detail=(p2=false)=>({m001:lastTP,q:{MatchId:lastID},m002:239675,m003:dt,m656:true,
+    m004:p2?77:player.playerTPId,m005:p2?player.playerTPId:621858,
+    m023:p2?12:latest.currentTsMean,m025:p2?latest.currentTsMean:12,m027:p2?10:31.2,m029:p2?33.6:10});
   function startLatest(){
     let result:PlayerPeakWitness|null|undefined;
     svc.resolve(latest,'latest').subscribe(v=>result=v);
@@ -105,7 +109,35 @@ describe('PlayerPeakWitnessService: lazy, release-bound public requests',()=>{
     http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(later,point(lastTP,latest.currentTsMean))),{headers:headers()});
     const last={...row(lastTP,lastID),l13:77,l14:'Opponent',l20:player.playerTPId,l21:'Player',l27:'2:0'};
     http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([last,{...row(),l02:later.d}]),{headers:headers()});
-    expect(result()).toEqual({matchId:lastID,matchTPId:lastTP,dateTime:dt,player1Name:'Opponent',player2Name:'Player',opponentName:'Opponent'});
+    http.expectOne(detailPath+lastTP).flush(buffer(detail(true)),{headers:headers()});
+    expect(result()).toEqual({matchId:lastID,matchTPId:lastTP,dateTime:dt,player1Name:'Opponent',player2Name:'Player',
+      opponentName:'Opponent',ratingChange:{before:33.6,after:latest.currentTsMean}});
+  });
+  it('only enriches from the same public fixture, exact POST, and finite PRE; a real zero or unchanged rating is valid',()=>{
+    const member=row(lastTP,lastID), w=joinPeak(latest,[{tp:lastTP,day}],[member])!;
+    const d=detail();
+    for (const before of [0,31.2,latest.currentTsMean])
+      expect(withRatingChange(w,latest,member,{...d,m027:before}).ratingChange).toEqual({before,after:latest.currentTsMean});
+    for(const bad of [{...d,m027:null},{...d,m027:'31.2'},{...d,m027:NaN},{...d,m023:32.50},{...d,m656:false},
+      {...d,m004:d.m005,m005:d.m004},{...d,m005:123},{...d,m003:'2026-01-01'},{...d,m002:1},{...d,q:{MatchId:tp}},{...d,m001:mid}])
+      expect(withRatingChange(w,latest,member,bad)).toBe(w);
+  });
+  it('keeps the proven link on missing detail; rejects mixed releases or account drift on the final read',()=>{
+    for(const action of ['missing','release','account']){
+      let r:PlayerPeakWitness|null|undefined;const err=jasmine.createSpy('retry');
+      svc.resolve(latest,'latest').subscribe({next:v=>r=v,error:err});
+      http.expectOne(root+'/manifest').flush(ptr(),{headers:headers()});
+      http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point(),point(lastTP,latest.currentTsMean))),{headers:headers()});
+      http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(lastTP,lastID)]),{headers:headers()});
+      const request=http.expectOne(detailPath+lastTP);
+      if(action==='missing'){
+        request.flush(null,{status:404,statusText:'Missing'});expect(r?.matchId).toBe(lastID);expect(r?.ratingChange).toBeUndefined();
+      }else{
+        if(action==='account')user={};
+        request.flush(buffer(detail()),{headers:headers(action==='release'?old:current)});
+        expect(r).toBeUndefined();expect(err).toHaveBeenCalled();
+      }
+    }
   });
   it('never substitutes an earlier equal public rating for a missing, held, locked, ineligible or ambiguous final match',()=>{
     const last=row(lastTP,lastID);
@@ -153,6 +185,7 @@ describe('PlayerPeakWitnessService: lazy, release-bound public requests',()=>{
     const result=startLatest();
     http.expectOne(root+'/ts/'+player.playerTPId).flush(history,{headers:headers()});
     http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(lastTP,lastID)]),{headers:headers()});
+    http.expectOne(detailPath+lastTP).flush(buffer(detail()),{headers:headers()});
     expect(result()?.matchId).toBe(lastID);
   });
   it('allows a new intent after 403/404/503, account drift, missing headers, a changed index or mixed releases',()=>{
@@ -200,6 +233,7 @@ describe('Open player directory across Rally releases',()=>{
     http.expectOne(root+'/manifest').flush(ptr,{headers:fresh});
     http.expectOne(root+'/ts/'+player.playerTPId).flush(buffer(series(point(),point(tp+1,0))),{headers:fresh});
     http.expectOne(root+'/matches/'+player.playerTPId).flush(buffer([row(tp+1,mid+1)]),{headers:fresh});
+    http.expectOne('/api/archives/match-details/'+(tp+1)).flush(null,{status:404,statusText:'Missing'});
     expect(latestID).toBe(mid+1);http.verify();
   });
 });

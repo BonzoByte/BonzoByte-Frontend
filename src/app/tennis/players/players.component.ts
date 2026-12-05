@@ -371,7 +371,18 @@ export class PlayersComponent implements OnInit, OnDestroy {
 
   ratingHint(p: PlayerIndex, kind: RatingKind): string {
     const witness = this.ratingResults[kind].get(p)?.witness;
-    if (witness) return this.regional.text('catalog.peakOpponent', { name: witness.opponentName });
+    if (witness) {
+      const opponent = this.regional.text('catalog.peakOpponent', { name: witness.opponentName });
+      if (kind !== 'latest') return opponent;
+      const values = witness.ratingChange;
+      const diff = values ? values.after - values.before : null;
+      const signed = diff == null ? '—' : (Math.abs(diff) < 0.005 ? this.regional.number(0, 2)
+        : (diff > 0 ? '+' : '') + this.regional.number(diff, 2));
+      return opponent + '\n' + this.regional.text('catalog.latestTsMovement', {
+        before: this.regional.number(values?.before, 2) || '—',
+        after: this.regional.number(values?.after ?? p.currentTsMean, 2) || '—', delta: signed
+      });
+    }
     if (witness === null) return this.regional.text(kind === 'peak' ? 'catalog.peakMatchMissing' : 'catalog.latestMatchMissing');
     if (sameCell(this.ratingError, p, kind)) return this.regional.text('matchLink.unavailable');
     return this.regional.text(this.isReadingRating(p, kind) || sameCell(this.hoverRating, p, kind) ? 'matchLink.loading' : 'matchLink.openDetails');

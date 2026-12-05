@@ -10,6 +10,8 @@ The resolver checks the displayed row against the already-loaded, versioned play
 
 Membership must contain a finished eligible row with the matching TP ID and source day, both player IDs/names in published order, the expected tour and a unique positive internal ID (`l44`). No name/date guessing, TP-as-canonical fallback, inferred aliases, detail scans or next-highest approximations. The legacy link endpoint translates identity but does not attest this player's rating or supply the archive generation, so this resolver does not call it. If the relevant publication evidence is absent, leave the number visible without a link.
 
+For the Latest tooltip only, fetch the single public match detail after its membership is verified. Bind the release, internal and source match IDs, players in order, edition, day and finished state. Global Match PRE/POST are m027/m023 (P1) or m029/m025 (P2). POST must agree exactly with the unrounded terminal rating. Format PRE, POST and the signed raw difference separately to two decimal places. A missing PRE is not zero or the previous chart point: keep the previously verified opponent, link and terminal rating, without a numeric change. Peak does not fetch this extra detail.
+
 Focused, local HTTP-fixture tests (PowerShell; set `CHROME_BIN` if Chrome is not auto-detected):
 
 ```powershell
