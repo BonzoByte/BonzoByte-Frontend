@@ -782,6 +782,7 @@
     }
   },
   "details": {
+    "earlierNames": "以前の名前",
     "playerTitle": "選手の詳細",
     "tournamentTitle": "大会の詳細",
     "overview": "概要",

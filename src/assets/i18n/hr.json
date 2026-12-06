@@ -925,6 +925,7 @@
     }
   },
   "details": {
+    "earlierNames": "Ranije ime",
     "playerTitle": "Detalji igrača",
     "tournamentTitle": "Detalji turnira",
     "overview": "Pregled",

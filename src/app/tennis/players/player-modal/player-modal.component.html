@@ -31,6 +31,7 @@
               {{ overviewName }}
               <span *ngIf="overviewIso3">({{ overviewIso3 }})</span>
             </div>
+            <small *ngIf="earlierNames as names">{{ 'details.earlierNames' | translate }}: {{ names }}</small>
           </div>
 
           <div class="bb-avatar bb-avatar--player-details">

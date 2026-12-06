@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/array-type */
+import { formerNames } from '../../../core/helpers/player-name-history';
 import {
   Component,
   EventEmitter,
@@ -256,6 +257,8 @@ export class PlayerModalComponent implements OnChanges, OnDestroy {
     const img = ev.target as HTMLImageElement;
     img.src = this.staticArchives.getDefaultPlayerPhotoUrl(this.genderHint === 'W' ? 'W' : 'M');
   }
+
+  get earlierNames(): string { return formerNames(this.playerTPId,this.overviewName).join(' · '); }
 
   get overviewName(): string {
     return this.vm?.overview?.name || this.playerIndex?.playerName || this.regional.text('playerStats.unnamed');

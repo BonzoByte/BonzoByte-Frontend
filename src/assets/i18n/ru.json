@@ -782,6 +782,7 @@
     }
   },
   "details": {
+    "earlierNames": "Прежние имена",
     "playerTitle": "Информация об игроке",
     "tournamentTitle": "Информация о турнире",
     "overview": "Обзор",

@@ -8,6 +8,7 @@ import { Match, PlayerIndex, TournamentIndex } from '../models/tennis.model';
 import brotliDecompress from 'brotli/decompress';
 import { decodeArchiveJson } from '../helpers/decode-archive-json';
 import { normalizeDetailsQuality } from '../helpers/reviewed-details-compat';
+import { detailNames, indexSpelling, matchNames, profileSpelling } from '../helpers/player-name-history';
 import { MatchDetailsRaw } from '../models/match-details.model';
 import { PlayerDetailsRaw } from '../models/player-details.model';
 import { AuthService } from './auth.service';
@@ -386,10 +387,7 @@ export class StaticArchivesService {
     const dateTime =
       (typeof dt === 'string' && dt.trim().length > 0) ? dt : null;
 
-    return {
-      ...m,
-      dateTime,
-    } as Match;
+    return matchNames({ ...m, dateTime } as Match);
   }
 
   getDateRange(): Observable<{ minDate: string; maxDate: string }> {
@@ -400,12 +398,12 @@ export class StaticArchivesService {
     if (this.mode === 'api') {
       return this.http
         .get(`${this.apiBase}/match-details/${matchTPId}`, { responseType: 'arraybuffer' as const })
-        .pipe(map(buf => normalizeDetailsQuality(this.decodeBrotliJson<MatchDetailsRaw>(buf))));
+        .pipe(map(buf => detailNames(normalizeDetailsQuality(this.decodeBrotliJson<MatchDetailsRaw>(buf)))));
     }
 
     return this.http
       .get(`${this.detailsStaticBase}/${matchTPId}.br`, { responseType: 'arraybuffer' as const })
-      .pipe(map(buf => normalizeDetailsQuality(this.decodeBrotliJson<MatchDetailsRaw>(buf))));
+      .pipe(map(buf => detailNames(normalizeDetailsQuality(this.decodeBrotliJson<MatchDetailsRaw>(buf)))));
   }
 
   getReviewedDrawInputs(day:string,id:number) {
@@ -631,7 +629,7 @@ export class StaticArchivesService {
           }
 
           return this.http.get(`${this.apiBase}/players/index/${url}`, { responseType: 'arraybuffer' }).pipe(
-            map(buf => this.decodeBrotliJson<PlayerIndex[]>(buf)),
+            map(buf => this.decodeBrotliJson<PlayerIndex[]>(buf).map(indexSpelling)),
             map(rows => {
               this.playersIndexVersion = version;
               this.playersIndexPublicFile = url;
@@ -661,7 +659,7 @@ export class StaticArchivesService {
         }
 
         return this.http.get(`${this.dailyStaticBase}/${url}`, { responseType: 'arraybuffer' }).pipe(
-          map(buf => this.decodeBrotliJson<PlayerIndex[]>(buf)),
+          map(buf => this.decodeBrotliJson<PlayerIndex[]>(buf).map(indexSpelling)),
           map(rows => {
             this.playersIndexVersion = version;
             this.playersIndexFetchedAtMs = now;
@@ -877,7 +875,7 @@ export class StaticArchivesService {
     const oddsText =
       hasMedianPair ? `${formatDecimal(o1, 2)} - ${formatDecimal(o2, 2)}` : null;
 
-    return {
+    return matchNames({
       matchTPId: this.asNum(r?.l01) as any,
       isFinished: isFinished as any,
 
@@ -939,7 +937,7 @@ export class StaticArchivesService {
       probabilityText: probabilityText as any,
       modelProbabilityPlayer1: p1,
       modelProbabilityPlayer2: p2,
-    } as any as Match;
+    } as any as Match);
   }
 
   private asNum(v: any): number | null {
@@ -1154,12 +1152,12 @@ export class StaticArchivesService {
     if (this.mode === 'api') {
       return this.http
         .get(`${this.apiBase}/players/details/${playerTPId}`, { responseType: 'arraybuffer' as const })
-        .pipe(map(buf => this.decodeBrotliJson<PlayerDetailsRaw>(buf)));
+        .pipe(map(buf => profileSpelling(this.decodeBrotliJson<PlayerDetailsRaw>(buf))));
     }
 
     return this.http
       .get(`${this.playerDetailsStaticBase}/${playerTPId}.br`, { responseType: 'arraybuffer' as const })
-      .pipe(map(buf => this.decodeBrotliJson<PlayerDetailsRaw>(buf)));
+      .pipe(map(buf => profileSpelling(this.decodeBrotliJson<PlayerDetailsRaw>(buf))));
   }
 
   private playerMatchesCache = new Map<number, Observable<Match[]>>();

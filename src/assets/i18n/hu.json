@@ -782,6 +782,7 @@
     }
   },
   "details": {
+    "earlierNames": "Korábbi név",
     "playerTitle": "Játékos részletei",
     "tournamentTitle": "Torna részletei",
     "overview": "Áttekintés",

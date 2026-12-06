@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { formerNames } from '../../core/helpers/player-name-history';
 import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
@@ -494,7 +495,8 @@ export class PlayersComponent implements OnInit, OnDestroy {
         const name = (player.playerName ?? '').toLowerCase();
         const country = (player.countryFull ?? '').toLowerCase();
         const iso3 = (player.countryISO3 ?? '').toLowerCase();
-        if (!name.includes(q) && !country.includes(q) && !iso3.includes(q)) return false;
+        if (!name.includes(q) && !country.includes(q) && !iso3.includes(q) &&
+            !formerNames(player.playerTPId,player.playerName).some(n=>n.toLowerCase().includes(q))) return false;
       }
 
       if (this.playerFilter.countryISO3 &&

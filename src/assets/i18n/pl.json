@@ -782,6 +782,7 @@
     }
   },
   "details": {
+    "earlierNames": "Poprzednie nazwiska",
     "playerTitle": "Szczegóły zawodnika",
     "tournamentTitle": "Szczegóły turnieju",
     "overview": "Przegląd",

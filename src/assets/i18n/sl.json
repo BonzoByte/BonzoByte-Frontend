@@ -782,6 +782,7 @@
     }
   },
   "details": {
+    "earlierNames": "Prejšnje ime",
     "playerTitle": "Podrobnosti igralca",
     "tournamentTitle": "Podrobnosti turnirja",
     "overview": "Pregled",
