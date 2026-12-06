@@ -2,6 +2,7 @@ import { serveFixtures } from './announced-fixtures-feed.mjs';
 import { serveProvisionalResults } from './provisional-results-feed.mjs';
 import { servePlannedSchedule } from './planned-schedule-feed.mjs';
 import { renderToday, dayOf } from './tennis-today-page.mjs';
+import { closestPool, closestAt } from './tennis-today-closest.mjs';
 
 const final = /^(?:2:[01]|[01]:2|3:[012]|[012]:3)$/;
 const rank = value => Number(value)>0 ? Number(value) : 10000;
@@ -57,22 +58,28 @@ export function dailyCards({a,f,r,s,day}) {
 export function createTennisToday() {
   // A small per-instance cache coalesces guest reads; never carry yesterday across midnight.
   let cache;
-  return async function({request,backend,fetcher,headers,now=Date.now()}) {
+  return async function serve({request,backend,fetcher,headers,now:fixedNow}) {
+    const clock=()=>fixedNow??Date.now(), now=clock();
     const day=dayOf(now), key=day.replaceAll('-',''), tag=backend+'|'+day;
     async function build() {
       const args={day,fetcher,headers:{},now,request:new Request('https://bonzobyte.com/')};
       const [a,f]=await Promise.all([archive(fetcher,backend,key),serveFixtures(args).then(packet).catch(()=>null)]);
       if(!a&&!f) throw Error('Waiting for the daily schedule');
-      const [r,s]=await Promise.all([
+      const [r,s,announced]=await Promise.all([
         serveProvisionalResults({...args,day:key,request:new Request('https://bonzobyte.com/'+(a?'':'?roster=announced'))}).then(packet),
-        a ? servePlannedSchedule({...args,day:key}).then(packet).catch(()=>null) : null
+        a ? servePlannedSchedule({...args,day:key}).then(packet).catch(()=>undefined) : null,
+        a&&f ? serveProvisionalResults({...args,day:key,request:new Request('https://bonzobyte.com/?roster=announced')}).then(packet).catch(()=>undefined) : null
       ]);
-      return renderToday(dailyCards({a,f,r,s,day}),r,new Date(now));
+      const pool=f && s!==undefined && announced!==undefined ? closestPool({day,f,a,s,results:[r,announced]}) : [];
+      return {cards:dailyCards({a,f,r,s,day}),r,pool};
     }
     try {
-      if(cache?.tag!==tag||now>=cache.until) cache={tag,until:now+60000,html:build()};
+      if(cache?.tag!==tag||now>=cache.until) cache={tag,until:now+60000,data:build()};
       const item=cache;
-      let body;try{body=await item.html;}catch(e){if(cache===item)cache=null;throw e;}
+      let data;try{data=await item.data;}catch(e){if(cache===item)cache=null;throw e;}
+      const asOf=clock();
+      if(dayOf(asOf)!==day) return serve({request,backend,fetcher,headers});
+      const body=renderToday(data.cards,data.r,new Date(asOf),closestAt(data.pool,asOf));
       return new Response(request.method==='HEAD'?null:body,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'index, follow'}});
     } catch {
       return new Response(request.method==='HEAD'?null:'<!doctype html><html lang="en"><meta charset="utf-8"><title>Tennis today | BonzoByte</title><h1>Tennis today</h1><p>Today’s match data is temporarily unavailable. Please check back shortly or <a href="/matches">open the match grid</a>.</p></html>',{status:503,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Retry-After':'60'}});

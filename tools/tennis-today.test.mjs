@@ -2,12 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTennisToday,dailyCards} from '../server/tennis-today-feed.mjs';
 import {renderToday} from '../server/tennis-today-page.mjs';
+import {closestPool,closestAt} from '../server/tennis-today-closest.mjs';
 const day='2026-11-27', key='20261127', at=Date.parse(day+'T15:00:00Z');
 const instant=n=>new Date(n).toISOString();
 const m={id:20,names:['A','B'],start:instant(at+3600000),grid:{eventId:7,title:'Tournament',tour:'ATP',players:[{id:31,rank:'21'},{id:32,rank:'29'}],forecast:{p:.73,at:instant(at-10000)}}};
 const f={day,schema:'bonzobyte.public-fixtures.v1',zone:'Europe/Zagreb',observedAt:instant(at-5000),matches:[m]};
 const row=[20,null,32,31,7,'2:0','6:4 6:1'];
 const archiveRow={matchTPId:20,matchId:444,player1TPId:32,player2TPId:31,player1Name:'B',player2Name:'A',tournamentEventTPId:7,tournamentEventName:'Tournament',tournamentTypeName:'ATP'};
+const pending={...archiveRow,isFinished:false};
+const clip=(override={})=>closestPool({day,f,a:{matches:[pending]},results:[],...override});
+test('spotlight rejects a result in either roster, estimates, unknown/contradictory time or identity',()=>{
+ assert.equal(clip()[0].p,.73); // still aligned with announced A, B, not archive B, A.
+ for(const change of [{isFinished:true},{resultDetails:'RET'},{resultText:'W/O'},{player2TPId:99},{tournamentEventTPId:8}])
+   assert.deepEqual(clip({a:{matches:[{...pending,...change}]}}),[]);
+ for(const results of [[{rows:[row]},null],[null,{rows:[row]}]])assert.deepEqual(clip({results}),[]);
+ for(const patch of [{start:null},{start:day},{start:'2026-11-27T23:15:00Z'},{grid:{...m.grid,estimate:.501,forecast:undefined}},
+   {grid:{...m.grid,forecast:{p:.5,at:m.start}}},{grid:{...m.grid,linkMatchId:445}}])
+   assert.deepEqual(clip({f:{matches:[{...m,...patch}]}}),[]);
+ assert.deepEqual(clip({s:{slots:[[20,31,32,instant(at+1)]]}}),[]);
+});
+test('all announced fixtures compete; exact ties, symmetric odds, time and ID tie breakers',()=>{
+ const item=(id,p,start=at+10000)=>({...m,id,start:instant(start),grid:{...m.grid,forecast:{p,at:instant(at-1000)}}});
+ const pool=clip({f:{matches:[item(20,.73),item(100,.49),item(98,.51),item(200,.5,at+5000)]}});
+ assert.equal(closestAt(pool,at).id,200);assert.equal(closestAt(pool,at+5000).id,98);
+ assert.equal(closestAt(pool,at+10000),null);assert.equal(closestAt(pool,at-2000),null);
+ const html=renderToday([],null,new Date(at),closestAt(pool,at));
+ assert.match(html,/<summary>See Rally’s prediction<\/summary>/);assert.match(html,/<dt>A<\/dt><dd>50.00%/);
+ assert.match(html,/#match-details-200/);
+});
+test('reused schedule data never keeps a spotlight past its start',async()=>{
+ const serve=createTennisToday();let reads=0;
+ const fetcher=async url=>{
+   if(url.includes('/fixtures/')){reads++;return Response.json({...f,matches:[{...m,start:instant(at+5000)}]});}
+   return new Response(null,{status:404});
+ };
+ const read=async now=>(await serve({now,request:new Request('https://bonzobyte.com/tennis-today'),backend:'https://example.test',fetcher,headers:{}})).text();
+ assert.match(await read(at),/<summary>See Rally’s prediction/);
+ assert.match(await read(at+5000),/No upcoming match with both/);assert.equal(reads,1);
+});
 test('all three card states use their own stable namespace and original Zagreb day',()=>{
  const now=new Date(at);
  const render=(a,f,r,when=now)=>renderToday(dailyCards({day,a,f,r}),r,when);
