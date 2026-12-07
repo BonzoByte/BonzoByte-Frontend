@@ -31,7 +31,7 @@ test('guests can find the Croatian story from home and reach the comparison; pri
    const home=await (await go('/?lang='+lang)).text();
    const section=home.match(/<section[^>]*aria-labelledby="archive-stories"[^>]*>([\s\S]*?)<\/section>/)?.[1];
    assert.ok(section);
-   for(const expected of ['href="'+sasaPath+'" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>','Saša Hiršzon',cup,opponent,'<a href="/players">'+link+'</a>'])assert.ok(section.includes(expected),lang+': '+expected);
+   for(const expected of ['Saša Hiršzon',cup,opponent,'<a href="/players">'+link+'</a>'])assert.ok(section.includes(expected),lang+': '+expected);
  }
  const r=await go(sasaPath); assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const html=await r.text();for(const s of ['lang="hr"','15:13','href="/players/compare"'])assert.ok(html.includes(s));
@@ -44,14 +44,26 @@ test('robots advertises the sitemap containing canonical public browsing and edi
  assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
-test('both homepages link the public Croatian Ančić story with the historical ranking and its limits',async()=>{
- for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+ancicPath+'" hreflang="hr" lang="hr">'+ancicTitle+'</a>'));
+test('all archive links use the homepage language and mark Croatian destinations in English only',async()=>{
+ const titles=[
+   [sasaPath,'Kad je bilo 2:2, igrao je Saša','At 2–2, Saša played the decider'],
+   [ancicPath,ancicTitle,'Mario Ančić on grass: fifth before Wimbledon'],
+   [ferreroPath,ferreroTitle,'Juan Carlos Ferrero and the five matches in Cheon-Ju'],
+   [goranPath,goranTitle,'Goran Ivanišević: a Wimbledon wild card, sixth on grass'],
+   [rainPath,rainTitle,'Three more points until the rain'],
+ ];
+ for(const lang of ['hr','en']){
+   const home=await (await go('/?lang='+lang)).text();
+   const links=[...home.matchAll(/<a href="([^"]+)" hreflang="hr" lang="(hr|en)">([^<]+)<\/a>([^<\n]*)/g)].filter(m=>titles.some(([path])=>path===m[1]));
+   assert.deepEqual(links.map(m=>m.slice(1)),titles.map(([path,hr,en])=>[path,lang,lang==='hr'?hr:en,lang==='hr'?'':' · In Croatian']));
+ }
+});
+test('the public Croatian Ančić story explains the historical ranking and its limits',async()=>{
  const r=await go(ancicPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const html=await r.text();for(const s of ['lang="hr"','rel="canonical" href="'+origin+ancicPath+'"','Pete Sampras','Lleyton Hewitt','Goran Ivanišević','Nicolas Escudé','35,11','48.</strong>','51.</strong>','13:11','57. zabilježeni','52 tjedna','ATP ljestvica'])assert.ok(html.includes(s),s);
  assert.equal((await go(ancicPath+'/')).headers.get('location'),ancicPath);assert.equal(await (await go(ancicPath,'public','HEAD')).text(),'');assert.equal((await go(ancicPath,'invited')).status,303);
 });
 test('guests can read the entire end-of-day Ferrero ranking and the small-sample explanation',async()=>{
- for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+ferreroPath+'" hreflang="hr" lang="hr">'+ferreroTitle+'</a>'));
  const r=await go(ferreroPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const h=await r.text();assert.doesNotMatch(h,/<script/i);
  for(const s of ['lang="hr"','rel="canonical" href="'+origin+ferreroPath+'"','8. lipnja 2003.','6:1, 6:3, 6:2','0,42 TS boda','barem deset','52 tjedna','ATP ljestvica'])assert.ok(h.includes(s),s);
@@ -60,7 +72,6 @@ test('guests can read the entire end-of-day Ferrero ranking and the small-sample
  assert.equal((await go(ferreroPath+'/')).headers.get('location'),ferreroPath);assert.equal(await (await go(ferreroPath,'public','HEAD')).text(),'');assert.equal((await go(ferreroPath,'invited')).status,303);
 });
 test('the fourth story distinguishes the verified grass snapshots from the unrated final',async()=>{
- for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+goranPath+'" hreflang="hr" lang="hr">'+goranTitle+'</a>'));
  const r=await go(goranPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const h=await r.text();assert.doesNotMatch(h,/<script/i);
  for(const s of ['lang="hr"','rel="canonical" href="'+origin+goranPath+'"','24. lipnja 2001.','9. srpnja 2001.','6:3, 3:6, 6:3, 2:6, 9:7','finale nije promijenilo TS','52 tjedna'])assert.ok(h.includes(s),s);
@@ -69,7 +80,6 @@ test('the fourth story distinguishes the verified grass snapshots from the unrat
  assert.equal((await go(goranPath+'/')).headers.get('location'),goranPath);assert.equal(await (await go(goranPath,'public','HEAD')).text(),'');assert.equal((await go(goranPath,'invited')).status,303);
 });
 test('the fifth story is linked from the archive and has the corrected copy and share metadata',async()=>{
- for(const lang of ['hr','en'])assert.ok((await (await go('/?lang='+lang)).text()).includes('href="'+rainPath+'" hreflang="hr" lang="hr">'+rainTitle+'</a>'));
  const r=await go(rainPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const h=await r.text();for(const s of ['<h1>'+rainTitle+'</h1>','Publika nije znala za vrat','Odigrao je još tri poena.','rel="canonical" href="'+origin+rainPath+'"','property="og:url" content="'+origin+rainPath+'"']) assert.ok(h.includes(s),s);
  assert.equal((await go(rainPath,'invited')).status,303);

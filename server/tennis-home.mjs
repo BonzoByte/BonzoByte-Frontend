@@ -3,6 +3,13 @@ import { ancicPath, ancicTitle } from './archive-ancic.mjs';
 import { ferreroPath, ferreroTitle } from './archive-ferrero.mjs';
 import { goranPath, goranTitle } from './archive-goran.mjs';
 import { rainPath, rainTitle } from './archive-tri-poena.mjs';
+const archive = [
+    { path: sasaPath, hr: 'Kad je bilo 2:2, igrao je Saša', en: 'At 2–2, Saša played the decider', intro: 'storyIntro' },
+    { path: ancicPath, hr: ancicTitle, en: 'Mario Ančić on grass: fifth before Wimbledon', intro: 'ancicIntro' },
+    { path: ferreroPath, hr: ferreroTitle, en: 'Juan Carlos Ferrero and the five matches in Cheon-Ju', intro: 'ferreroIntro' },
+    { path: goranPath, hr: goranTitle, en: 'Goran Ivanišević: a Wimbledon wild card, sixth on grass', intro: 'goranIntro' },
+    { path: rainPath, hr: rainTitle, en: 'Three more points until the rain', intro: 'rainIntro' },
+];
 // Both the links and the reading guide work without booting the application.
 const copy = {
     en: {
@@ -23,6 +30,7 @@ const copy = {
         ancicIntro: 'Was Wimbledon 2004 Mario Ančić’s peak on grass? Our rankings take the story back to Surbiton.',
         ferreroIntro: 'Who was closest to Juan Carlos Ferrero on clay when he won Roland Garros in 2003? The second name on our list takes us far from Paris.',
         goranIntro: 'Goran Ivanišević needed a wild card for Wimbledon 2001. Who was ahead of him on grass before the first round, and who was still ahead after he beat Pat Rafter?',
+        rainIntro: 'Key Biscayne, 1996. Why did Goran keep looking up at the sky against Agassi?',
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -43,6 +51,7 @@ const copy = {
         ancicIntro: 'Je li polufinale Wimbledona 2004. bilo i Ančićev vrhunac na našoj travnatoj ljestvici? Trag počinje u Surbitonu.',
         ferreroIntro: 'Tko je bio najbliži Ferreru na zemlji kad je osvojio Roland Garros 2003.? Drugo ime na našoj ljestvici vodi daleko od Pariza.',
         goranIntro: 'Wimbledon 2001.: tko je na travi bio ispred Gorana Ivaniševića uoči prvog kola, a tko nakon finala s Patom Rafterom?',
+        rainIntro: 'Key Biscayne, 1996. Zašto je Goran protiv Agassija pogledavao u nebo?',
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };
@@ -91,16 +100,8 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <div class="notes"><article><h3>${c.oddsTitle}</h3><p>${c.odds}</p></article><article><h3>${c.chartsTitle}</h3><p>${c.charts}</p></article></div>
 <a href="/matches">${c.grid} →</a></section>
 <section class="guide" aria-labelledby="archive-stories"><h2 id="archive-stories">${lang === 'hr' ? 'Priče iz arhive' : 'Stories from the archive'}</h2>
-<a href="${sasaPath}" hreflang="hr" lang="hr">Kad je bilo 2:2, igrao je Saša</a>${lang === 'hr' ? '' : ' · In Croatian'}
-<p>${c.storyIntro}</p>
-<a href="${ancicPath}" hreflang="hr" lang="hr">${ancicTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
-<p>${c.ancicIntro}</p>
-<a href="${ferreroPath}" hreflang="hr" lang="hr">${ferreroTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
-<p>${c.ferreroIntro}</p>
-<a href="${goranPath}" hreflang="hr" lang="hr">${goranTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
-<p>${c.goranIntro}</p>
-<a href="${rainPath}" hreflang="hr" lang="hr">${rainTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
-<p>${lang === 'hr' ? 'Key Biscayne, 1996. Zašto je Goran protiv Agassija pogledavao u nebo?' : 'Key Biscayne, 1996. Why did Goran keep looking up at the sky against Agassi?'}</p>
+${archive.map(story => `<a href="${story.path}" hreflang="hr" lang="${lang}">${story[lang]}</a>${lang === 'hr' ? '' : ' · In Croatian'}
+<p>${c[story.intro]}</p>`).join('\n')}
 <a href="/players">${c.players}</a>
 </section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;
