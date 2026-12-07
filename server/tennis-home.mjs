@@ -2,6 +2,7 @@ import { sasaPath } from './archive-sasa.mjs';
 import { ancicPath, ancicTitle } from './archive-ancic.mjs';
 import { ferreroPath, ferreroTitle } from './archive-ferrero.mjs';
 import { goranPath, goranTitle } from './archive-goran.mjs';
+import { rainPath, rainTitle } from './archive-tri-poena.mjs';
 // Both the links and the reading guide work without booting the application.
 const copy = {
     en: {
@@ -98,6 +99,8 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <p>${c.ferreroIntro}</p>
 <a href="${goranPath}" hreflang="hr" lang="hr">${goranTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
 <p>${c.goranIntro}</p>
+<a href="${rainPath}" hreflang="hr" lang="hr">${rainTitle}</a>${lang === 'hr' ? '' : ' · In Croatian'}
+<p>${lang === 'hr' ? 'Key Biscayne, 1996. Zašto je Goran protiv Agassija pogledavao u nebo?' : 'Key Biscayne, 1996. Why did Goran keep looking up at the sky against Agassi?'}</p>
 <a href="/players">${c.players}</a>
 </section></main>
 <footer><span>BonzoByte · Tennis in numbers</span><a href="/tennis-stats">${c.note}</a><a href="/privacy-policy">${c.privacy}</a></footer></body></html>`;
