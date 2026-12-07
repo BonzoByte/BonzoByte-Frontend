@@ -3,12 +3,14 @@ import { ancicPath, ancicTitle } from './archive-ancic.mjs';
 import { ferreroPath, ferreroTitle } from './archive-ferrero.mjs';
 import { goranPath, goranTitle } from './archive-goran.mjs';
 import { rainPath, rainTitle } from './archive-tri-poena.mjs';
+import { gerryPath, gerryTitle } from './archive-gerry.mjs';
 const archive = [
     { path: sasaPath, hr: 'Kad je bilo 2:2, igrao je Saša', en: 'At 2–2, Saša played the decider', intro: 'storyIntro' },
     { path: ancicPath, hr: ancicTitle, en: 'Mario Ančić on grass: fifth before Wimbledon', intro: 'ancicIntro' },
     { path: ferreroPath, hr: ferreroTitle, en: 'Juan Carlos Ferrero and the five matches in Cheon-Ju', intro: 'ferreroIntro' },
     { path: goranPath, hr: goranTitle, en: 'Goran Ivanišević: a Wimbledon wild card, sixth on grass', intro: 'goranIntro' },
     { path: rainPath, hr: rainTitle, en: 'Three more points until the rain', intro: 'rainIntro' },
+    { path: gerryPath, hr: gerryTitle, en: 'Gerry, I have no more rackets left.', intro: 'gerryIntro' },
 ];
 // Both the links and the reading guide work without booting the application.
 const copy = {
@@ -31,6 +33,7 @@ const copy = {
         ferreroIntro: 'Who was closest to Juan Carlos Ferrero on clay when he won Roland Garros in 2003? The second name on our list takes us far from Paris.',
         goranIntro: 'Goran Ivanišević needed a wild card for Wimbledon 2001. Who was ahead of him on grass before the first round, and who was still ahead after he beat Pat Rafter?',
         rainIntro: 'Key Biscayne, 1996. Why did Goran keep looking up at the sky against Agassi?',
+        gerryIntro: 'Brighton, 2000. Smashing his third racket cost Goran a point. Why did he lose the match as well?',
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -52,6 +55,7 @@ const copy = {
         ferreroIntro: 'Tko je bio najbliži Ferreru na zemlji kad je osvojio Roland Garros 2003.? Drugo ime na našoj ljestvici vodi daleko od Pariza.',
         goranIntro: 'Wimbledon 2001.: tko je na travi bio ispred Gorana Ivaniševića uoči prvog kola, a tko nakon finala s Patom Rafterom?',
         rainIntro: 'Key Biscayne, 1996. Zašto je Goran protiv Agassija pogledavao u nebo?',
+        gerryIntro: 'Brighton, 2000. Kad je razbio treći reket, Goran je izgubio poen. Zašto je onda izgubio i meč?',
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };

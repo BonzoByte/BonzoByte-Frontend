@@ -9,10 +9,11 @@ import { ancicPath, ancicStory } from './archive-ancic.mjs';
 import { ferreroPath, ferreroStory } from './archive-ferrero.mjs';
 import { goranPath, goranStory } from './archive-goran.mjs';
 import { rainPath, rainStory } from './archive-tri-poena.mjs';
+import { gerryPath, gerryStory } from './archive-gerry.mjs';
 import { homeLanguage, tennisHome } from './tennis-home.mjs';
 import { createTennisToday } from './tennis-today-feed.mjs';
 import { searchPages, searchEntry, trackingOnly } from './public-search-pages.mjs';
-const archiveStories = new Map([[sasaPath,sasaStory],[ancicPath,ancicStory],[ferreroPath,ferreroStory],[goranPath,goranStory],[rainPath,rainStory]]);
+const archiveStories = new Map([[sasaPath,sasaStory],[ancicPath,ancicStory],[ferreroPath,ferreroStory],[goranPath,goranStory],[rainPath,rainStory],[gerryPath,gerryStory]]);
 
 const privateHeaders = { 'X-Robots-Tag': 'noindex, nofollow, noarchive',
     'Cache-Control': 'private, no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store',

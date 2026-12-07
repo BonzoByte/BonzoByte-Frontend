@@ -8,6 +8,7 @@ import {ancicPath,ancicTitle} from '../server/archive-ancic.mjs';
 import {ferreroPath,ferreroTitle} from '../server/archive-ferrero.mjs';
 import {goranPath,goranTitle} from '../server/archive-goran.mjs';
 import {rainPath,rainTitle} from '../server/archive-tri-poena.mjs';
+import {gerryPath,gerryTitle} from '../server/archive-gerry.mjs';
 import {searchPages} from '../server/public-search-pages.mjs';
 const origin='https://bonzobyte.com';
 const go=(path,mode='public',method='GET')=>createBetaProxy({settings:{APP_STAGE:'beta',BETA_PUBLIC_ORIGIN:origin,BETA_BACKEND_ORIGIN:'https://backend.invalid',SITE_ACCESS_MODE:mode},next,rewrite})(new Request(origin+path,{method}));
@@ -20,7 +21,7 @@ test('the homepage, article and daily desk are indexable; no client execution ne
  assert.equal(noindex.test('/tennis-today'),false);assert.equal(noindex.test('/tennis-today-any'),true);
  assert.equal((await go('/tennis-today/')).headers.get('location'),'/tennis-today');assert.equal((await go('/tennis-today','invited')).status,303);
  assert.equal(noindex.test('/'),false);
- for(const p of [...searchPages.keys(),sasaPath,ancicPath,ferreroPath,goranPath,rainPath]) assert.equal(noindex.test(p),false,p);
+ for(const p of [...searchPages.keys(),sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath]) assert.equal(noindex.test(p),false,p);
  for(const p of ['/index.html','/matches/id/9999','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note','/players-extra','/competition/profiles/111','/search-entries/matches.html']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
  assert.equal((await go('/tennis-stats/')).headers.get('location'),'/tennis-stats');
  assert.equal(await (await go('/tennis-stats','public','HEAD')).text(),'');
@@ -41,7 +42,7 @@ test('robots advertises the sitemap containing canonical public browsing and edi
  assert.ok((await (await go('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(await (await go('/robots.txt','invited')).text(),/Sitemap/);
  const r=await go('/sitemap.xml');assert.match(r.headers.get('content-type'),/xml/);
- assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,...searchPages.keys()].map(p=>origin+p));
+ assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
 test('all archive links use the homepage language and mark Croatian destinations in English only',async()=>{
@@ -51,6 +52,7 @@ test('all archive links use the homepage language and mark Croatian destinations
    [ferreroPath,ferreroTitle,'Juan Carlos Ferrero and the five matches in Cheon-Ju'],
    [goranPath,goranTitle,'Goran Ivanišević: a Wimbledon wild card, sixth on grass'],
    [rainPath,rainTitle,'Three more points until the rain'],
+   [gerryPath,gerryTitle,'Gerry, I have no more rackets left.'],
  ];
  for(const lang of ['hr','en']){
    const home=await (await go('/?lang='+lang)).text();
@@ -83,4 +85,11 @@ test('the fifth story is linked from the archive and has the corrected copy and 
  const r=await go(rainPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
  const h=await r.text();for(const s of ['<h1>'+rainTitle+'</h1>','Publika nije znala za vrat','Odigrao je još tri poena.','rel="canonical" href="'+origin+rainPath+'"','property="og:url" content="'+origin+rainPath+'"']) assert.ok(h.includes(s),s);
  assert.equal((await go(rainPath,'invited')).status,303);
+});
+test('Brighton story is publicly shareable, explains the penalty and gives Goran the last word',async()=>{
+ const r=await go(gerryPath);assert.equal(r.status,200);assert.equal(r.headers.get('x-robots-tag'),'index, follow');
+ const h=await r.text(); for(const s of ['<h1>'+gerryTitle+'</h1>', 'property="og:url" content="'+origin+gerryPath+'"','Lee već imao break-loptu','zamjena neće stići na vrijeme','<i>Ret.</i>'])assert.ok(h.includes(s),s);
+ assert.match(h,/nikad nije osvojio Wimbledon, ali je razbio sve svoje rekete.”<\/p>\s*<\/article>/);
+ assert.equal((await go(gerryPath,'invited')).status,303);
+ assert.equal((await go(gerryPath+'/')).headers.get('location'),gerryPath);
 });
