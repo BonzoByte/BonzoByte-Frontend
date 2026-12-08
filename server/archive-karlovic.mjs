@@ -33,12 +33,12 @@ const sources=[
     'https://www.usopen.org/en_US/news/articles/2021-08-27/2021_us_open_qualifying_day_3_cressy_loeb_eubanks_to_represent_us_in_main_draw.html',
 ];
 const origin='https://bonzobyte.com';
-function story(lang){
-    const c=karlovic[lang], alt=lang==='hr'?'en':'hr', other=karlovic[alt], url=origin+c.path;
+function story(lang,editions,links){
+    const c=editions[lang], alt=lang==='hr'?'en':'hr', other=editions[alt], url=origin+c.path;
     return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${c.title} | ${c.section} · BonzoByte</title><meta name="description" content="${c.description}"><link rel="canonical" href="${url}">
-${Object.entries(karlovic).map(([l,s])=>`<link rel="alternate" hreflang="${l}" href="${origin+s.path}">`).join('\n')}
+${Object.entries(editions).map(([l,s])=>`<link rel="alternate" hreflang="${l}" href="${origin+s.path}">`).join('\n')}
 <meta property="og:type" content="article"><meta property="og:locale" content="${c.locale}"><meta property="og:locale:alternate" content="${other.locale}"><meta property="og:site_name" content="BonzoByte Tennis">
 <meta property="og:title" content="${c.title}"><meta property="og:description" content="${c.description}"><meta property="og:url" content="${url}">
 <style>
@@ -48,6 +48,7 @@ header,footer{border-top:1px solid #a5b4a3}h1{font:normal clamp(2.15rem,6vw,3.55
 </style></head><body><nav><a href="/?lang=${lang}#archive-stories">← ${c.section}</a><a href="${other.path}" hreflang="${alt}" lang="${alt}">${c.other}</a></nav>
 <main><article><header><p>${c.section} · ${c.number}</p><h1>${c.title}</h1></header>
 ${c.paragraphs.map(p=>`<p>${p}</p>`).join('\n')}
-</article></main><footer><p>${c.sources}:</p><ul>${sources.map((s,i)=>`<li><a href="${s}">${c.labels[i]}</a></li>`).join('')}</ul></footer></body></html>`;
+</article>${c.note ? `<aside aria-labelledby="archive-note"><h2 id="archive-note">${c.note.heading}</h2><p>${c.note.text}</p></aside>` : ''}</main><footer><p>${c.sources}:</p><ul>${links.map((s,i)=>`<li><a href="${s}">${c.labels[i]}</a></li>`).join('')}</ul></footer></body></html>`;
 }
-export const karlovicStories=Object.entries(karlovic).map(([lang,c])=>[c.path,story(lang)]);
+export const renderEditions=(editions,links)=>Object.entries(editions).map(([lang,c])=>[c.path,story(lang,editions,links)]);
+export const karlovicStories=renderEditions(karlovic,sources);

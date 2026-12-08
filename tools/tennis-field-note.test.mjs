@@ -10,6 +10,7 @@ import {goranPath,goranTitle} from '../server/archive-goran.mjs';
 import {rainPath,rainTitle} from '../server/archive-tri-poena.mjs';
 import {gerryPath,gerryTitle} from '../server/archive-gerry.mjs';
 import {karlovic} from '../server/archive-karlovic.mjs';
+import {snails} from '../server/archive-karlovic-hewitt.mjs';
 import {searchPages} from '../server/public-search-pages.mjs';
 const origin='https://bonzobyte.com';
 const go=(path,mode='public',method='GET')=>createBetaProxy({settings:{APP_STAGE:'beta',BETA_PUBLIC_ORIGIN:origin,BETA_BACKEND_ORIGIN:'https://backend.invalid',SITE_ACCESS_MODE:mode},next,rewrite})(new Request(origin+path,{method}));
@@ -43,7 +44,7 @@ test('robots advertises the sitemap containing canonical public browsing and edi
  assert.ok((await (await go('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(await (await go('/robots.txt','invited')).text(),/Sitemap/);
  const r=await go('/sitemap.xml');assert.match(r.headers.get('content-type'),/xml/);
- assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath,karlovic.hr.path,karlovic.en.path,...searchPages.keys()].map(p=>origin+p));
+ assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath,karlovic.hr.path,karlovic.en.path,snails.hr.path,snails.en.path,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
 test('all archive links use the homepage language and mark Croatian destinations in English only',async()=>{
@@ -93,6 +94,21 @@ test('Brighton story is publicly shareable, explains the penalty and gives Goran
  assert.match(h,/nikad nije osvojio Wimbledon, ali je razbio sve svoje rekete.”<\/p>\s*<\/article>/);
  assert.equal((await go(gerryPath,'invited')).status,303);
  assert.equal((await go(gerryPath+'/')).headers.get('location'),gerryPath);
+});
+test('the Wimbledon fan story is discoverable in both languages and uses pre-match grass ratings',async()=>{
+ const pattern=JSON.parse(fs.readFileSync(new URL('../vercel.json',import.meta.url))).headers.find(r=>r.source.includes('gerry-nemam')).source;
+ for(const [lang,c] of Object.entries(snails)){
+   const alt=lang==='hr'?'en':'hr', other=snails[alt];
+   const home=await (await go('/?lang='+lang)).text();
+   assert.ok(home.includes('<a href="'+c.path+'" hreflang="'+lang+'" lang="'+lang+'">'+c.title+'</a>'));
+   const r=await go(c.path); assert.equal(r.status,200); assert.equal(r.headers.get('x-robots-tag'),'index, follow');
+   assert.equal(new RegExp('^'+pattern+'$').test(c.path),false);
+   const body=await r.text();
+   for(const expected of ['<html lang="'+lang+'">','<h1>'+c.title+'</h1>','rel="canonical" href="'+origin+c.path+'"',
+     'property="og:url" content="'+origin+c.path+'"','hreflang="'+alt+'" href="'+origin+other.path+'"','href="'+other.path+'"',
+     'href="/matches/id/143301"','href="'+karlovic[lang].path+'"',...(lang==='hr'?['37,36 TS','30,10 TS','7,26 bodova','1:6, 7:6 (7:5), 6:3, 6:4','ne prognoza objavljena 2003.']:['37.36 TS','30.10 TS','7.26-point','1–6, 7–6 (7–5), 6–3, 6–4','not a forecast issued in 2003.'])])assert.ok(body.includes(expected),expected);
+   assert.equal((await go(c.path,'invited')).status,303);
+ }
 });
 test('both language editions of the Karlović story have an index entry, self-canonical, share tags and a reciprocal language link',async()=>{
  const pattern=JSON.parse(fs.readFileSync(new URL('../vercel.json',import.meta.url))).headers.find(r=>r.source.includes('gerry-nemam')).source;
