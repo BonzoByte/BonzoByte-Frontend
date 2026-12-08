@@ -33,7 +33,7 @@ test('one reviewed Nov 28 public final survives Dec 1+, original public favourit
     assert.equal(issuedGridGrade(m,m.issuedGridPick.publicFinal.result).outcome,'incorrect');
     const pending=()=>({issuedGridPick:{p1:.7,archivedWinner:null},isFinished:false});
     const counts=summarizeTournamentForecasts([pending(),pending(),pending(),{}, {},m],r=>issuedGridGrade(r,r.issuedGridPick?.publicFinal?.result));
-    assert.deepEqual(counts,{total:6,forecasts:4,graded:1,correct:0,pending:3,excluded:2,accuracy:0});
+    assert.deepEqual(counts,{total:6,finished:0,forecasts:4,graded:1,correct:0,pending:3,excluded:2,accuracy:0});
     assert.deepEqual(base.matches,[canonical]);
 });
 

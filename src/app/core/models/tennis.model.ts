@@ -145,6 +145,8 @@ export interface Match {
   locked?: boolean;
   sourceTimePrecision?: 'minute' | 'second' | 'date' | 'unknown' | null;
   plannedStartUtc?: string | null;
+  plannedStartSeenAt?: string;
+  displayScheduleUtc?: string;
   plannedStartKind?: 'not-before' | null;
   plannedStartChecked?: boolean;
   publicForecastIssuedAtUtc?: string | null;

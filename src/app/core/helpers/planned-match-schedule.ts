@@ -33,7 +33,7 @@ export function applyPlannedMatchSchedule(rows: Match[], payload: unknown, day: 
     const slot = byId.get(row.matchTPId);
     if (!slot) return { ...row, plannedStartChecked: true };
     return row.player1TPId === slot.player1 && row.player2TPId === slot.player2
-      ? { ...row, plannedStartKind: 'not-before', plannedStartUtc: slot.start, plannedStartChecked: true }
+      ? { ...row, plannedStartKind: 'not-before', plannedStartUtc: slot.start, plannedStartSeenAt: observedAt, plannedStartChecked: true }
       : row;
   });
 }

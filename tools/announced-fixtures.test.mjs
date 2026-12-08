@@ -26,6 +26,13 @@ test('shared match grid exposes only tournament, public player attributes and ve
         assert.equal((await fetch({...work,...extra})).grid.preparingUntil,undefined);
     }
 });
+test('last seen hour stays display-only and must belong to this day',async()=>{
+    const read=async(t,seen)=>(await (await send({...example,matches:[{...example.matches[1],displayStart:t,displayStartSeenAt:seen}]})).json()).matches[0];
+    const t=example.matches[0].start,m=await read(t,example.observedAt);
+    assert.equal(m.start,null);assert.equal(m.displayStart,t);assert.equal(m.displayStartSeenAt,example.observedAt);
+    assert.equal((await read(t,'2026-11-27T09:00:00Z')).displayStart,undefined);
+    assert.equal((await read(example.observedAt,example.observedAt)).displayStart,undefined);
+});
 test('public list uses Zagreb calendar day, preserves unknown times and strips non-schedule fields',async()=>{
     const r=await send({...example,matches:example.matches.map(x=>({...x,odds:3,grade:'win'}))});
     assert.equal(r.status,200);assert.deepEqual((await r.json()).matches,example.matches);

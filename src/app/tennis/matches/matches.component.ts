@@ -3296,10 +3296,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
             : this.getDisplayMarketOdds(match);
         const strength = this.getStrengthStars(match);
         const market = this.probabilityFirst ? null : this.getPredictionMarketContext(match);
-        const plannedStartUtc = match.plannedStartKind === 'not-before' &&
-            matchDisplayTime(match.dateTime, match.sourceTimePrecision).instant === null &&
-            /Z$/.test(match.plannedStartUtc ?? '') && matchDisplayTime(match.plannedStartUtc!, 'minute').instant !== null
-            ? match.plannedStartUtc! : null;
+        const scheduled = match.displayScheduleUtc ?? (match.plannedStartKind === 'not-before' ? match.plannedStartUtc : null);
+        const plannedStartUtc = scheduled && /Z$/.test(scheduled) && matchDisplayTime(scheduled, 'minute').instant !== null
+            ? scheduled : null;
         const planned = plannedStartUtc ? this.regional.dateTime(plannedStartUtc, 'utc') : '';
         const view:MatchRowPresentation = {
             date:planned ? planned.replace(/ \d{2}:\d{2}$/,'') : this.getLocalizedDateMaybeTime(match.dateTime,match.sourceTimePrecision),

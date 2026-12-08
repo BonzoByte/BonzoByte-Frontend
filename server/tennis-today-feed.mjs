@@ -38,7 +38,9 @@ export function dailyCards({a,f,r,s,day}) {
     const forecast=direction && g.grid.forecast ? {...g.grid.forecast,p:direction===1?g.grid.forecast.p:1-g.grid.forecast.p} : null;
     const score=m.isFinished && final.test(m.resultText)?m.resultText:'';
     const details=score && m.resultDetailsText?.startsWith(score+' ')?m.resultDetailsText.slice(score.length+1):'';
-    return {id,matchId:m.matchId,names:[m.player1Name,m.player2Name],start:slot||(direction?g.start:null),
+    const draw=direction?(g.start||g.displayStart):null;
+    const drawSeen=Date.parse(g?.start?f?.observedAt:g?.displayStartSeenAt);
+    return {id,matchId:m.matchId,names:[m.player1Name,m.player2Name],start:draw&&(!slot||drawSeen>Date.parse(s?.observedAt))?draw:slot||draw,
       grid:{eventId,title:m.tournamentEventName,tour:m.tournamentTypeName,round:m.roundName,
         players:ids.map((id,i)=>({id,rank:i?m.player2Rank:m.player1Rank})),forecast},
       score,sets:details,hasResultRow:!!(m.isFinished||m.result||m.resultDetails)};
@@ -48,7 +50,7 @@ export function dailyCards({a,f,r,s,day}) {
     const direction=row && row[4]===g.eventId && (!a||row[1]===m.matchId)?align(...ids,row[2],row[3]):0;
     const hasResultRow=!!(m.hasResultRow || direction);
     const overlay=direction && !m.hasResultRow;
-    const d=m.start?new Date(m.start):null;
+    const display=m.start||m.displayStart, d=display?new Date(display):null;
     return {...m,score:overlay?(direction===1?row[5]:flip(row[5])):m.score||'',
       sets:overlay?(direction===1?row[6]:flip(row[6])):m.sets||'',hasResultRow,
       time:d&&Number.isFinite(+d)&&dayOf(d)===day?d:null,priority:rank(g.players[0].rank)+rank(g.players[1].rank)};

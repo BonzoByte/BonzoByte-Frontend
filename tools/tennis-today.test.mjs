@@ -10,6 +10,15 @@ const f={day,schema:'bonzobyte.public-fixtures.v1',zone:'Europe/Zagreb',observed
 const row=[20,null,32,31,7,'2:0','6:4 6:1'];
 const archiveRow={matchTPId:20,matchId:444,player1TPId:32,player2TPId:31,player1Name:'B',player2Name:'A',tournamentEventTPId:7,tournamentEventName:'Tournament',tournamentTypeName:'ATP'};
 const pending={...archiveRow,isFinished:false};
+test('last known and changed hours are display data, not a new upcoming prediction',()=>{
+ const fallback={...m,start:null,displayStart:m.start,displayStartSeenAt:instant(at-1000)},draw={...f,matches:[fallback]};
+ const input={day,f:draw,a:null,r:null,s:null};
+ assert.equal(+dailyCards(input)[0].time,Date.parse(m.start));
+ assert.deepEqual(closestPool({...input,results:[]}),[]);
+ const timed={...input,a:{matches:[pending]},s:{observedAt:instant(at-2000),slots:[[20,31,32,instant(at+2000)]]}};
+ assert.equal(+dailyCards(timed)[0].time,Date.parse(m.start));
+ assert.equal(+dailyCards({...timed,s:{...timed.s,observedAt:instant(at)}})[0].time,at+2000);
+});
 const clip=(override={})=>closestPool({day,f,a:{matches:[pending]},results:[],...override});
 test('spotlight rejects a result in either roster, estimates, unknown/contradictory time or identity',()=>{
  assert.equal(clip()[0].p,.73); // still aligned with announced A, B, not archive B, A.
