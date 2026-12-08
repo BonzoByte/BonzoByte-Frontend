@@ -4,6 +4,7 @@ import { ferreroPath, ferreroTitle } from './archive-ferrero.mjs';
 import { goranPath, goranTitle } from './archive-goran.mjs';
 import { rainPath, rainTitle } from './archive-tri-poena.mjs';
 import { gerryPath, gerryTitle } from './archive-gerry.mjs';
+import { karlovic } from './archive-karlovic.mjs';
 const archive = [
     { path: sasaPath, hr: 'Kad je bilo 2:2, igrao je Saša', en: 'At 2–2, Saša played the decider', intro: 'storyIntro' },
     { path: ancicPath, hr: ancicTitle, en: 'Mario Ančić on grass: fifth before Wimbledon', intro: 'ancicIntro' },
@@ -11,6 +12,7 @@ const archive = [
     { path: goranPath, hr: goranTitle, en: 'Goran Ivanišević: a Wimbledon wild card, sixth on grass', intro: 'goranIntro' },
     { path: rainPath, hr: rainTitle, en: 'Three more points until the rain', intro: 'rainIntro' },
     { path: gerryPath, hr: gerryTitle, en: 'Gerry, I have no more rackets left.', intro: 'gerryIntro' },
+    { path: karlovic.hr.path, enPath: karlovic.en.path, hr: karlovic.hr.title, en: karlovic.en.title, intro: 'karlovicIntro' },
 ];
 // Both the links and the reading guide work without booting the application.
 const copy = {
@@ -34,6 +36,7 @@ const copy = {
         goranIntro: 'Goran Ivanišević needed a wild card for Wimbledon 2001. Who was ahead of him on grass before the first round, and who was still ahead after he beat Pat Rafter?',
         rainIntro: 'Key Biscayne, 1996. Why did Goran keep looking up at the sky against Agassi?',
         gerryIntro: 'Brighton, 2000. Smashing his third racket cost Goran a point. Why did he lose the match as well?',
+        karlovicIntro: karlovic.en.description,
         note: 'From the tennis archive', privacy: 'Privacy', nav: 'Main navigation',
     },
     hr: {
@@ -56,6 +59,7 @@ const copy = {
         goranIntro: 'Wimbledon 2001.: tko je na travi bio ispred Gorana Ivaniševića uoči prvog kola, a tko nakon finala s Patom Rafterom?',
         rainIntro: 'Key Biscayne, 1996. Zašto je Goran protiv Agassija pogledavao u nebo?',
         gerryIntro: 'Brighton, 2000. Kad je razbio treći reket, Goran je izgubio poen. Zašto je onda izgubio i meč?',
+        karlovicIntro: karlovic.hr.description,
         note: 'Priča iz teniske arhive', privacy: 'Privatnost', nav: 'Glavna navigacija',
     },
 };
@@ -104,7 +108,7 @@ const ref=new URLSearchParams(location.hash.slice(1)).get('ref');if(ref&&/^[a-f0
 <div class="notes"><article><h3>${c.oddsTitle}</h3><p>${c.odds}</p></article><article><h3>${c.chartsTitle}</h3><p>${c.charts}</p></article></div>
 <a href="/matches">${c.grid} →</a></section>
 <section class="guide" aria-labelledby="archive-stories"><h2 id="archive-stories">${lang === 'hr' ? 'Priče iz arhive' : 'Stories from the archive'}</h2>
-${archive.map(story => `<a href="${story.path}" hreflang="hr" lang="${lang}">${story[lang]}</a>${lang === 'hr' ? '' : ' · In Croatian'}
+${archive.map(story => `<a href="${lang === 'en' && story.enPath ? story.enPath : story.path}" hreflang="${lang === 'en' && story.enPath ? 'en' : 'hr'}" lang="${lang}">${story[lang]}</a>${lang === 'en' && !story.enPath ? ' · In Croatian' : ''}
 <p>${c[story.intro]}</p>`).join('\n')}
 <a href="/players">${c.players}</a>
 </section></main>
