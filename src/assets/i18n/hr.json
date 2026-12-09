@@ -1635,6 +1635,7 @@
     "indoors": "Dvorana"
   },
   "matchGrid": {
+    "unconfirmedFirstPublication": "Prva objava prognoze nije potvrđena · Bez bodovanja",
     "deskTargetMissing": "Ovaj par više nije u rasporedu za odabrani datum.",
     "provisionalResult": "Privremeni rezultat",
     "historicalNoticeText": "Povijesni prikaz: završeni mečevi s arhiviranim kvotama, bez filtra predmečnog edgea. P/L je teorijski; rejting koristi sve prikladne mečeve.",

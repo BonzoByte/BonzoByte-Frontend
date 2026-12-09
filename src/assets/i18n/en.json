@@ -1635,6 +1635,7 @@
     "indoors": "Indoors"
   },
   "matchGrid": {
+    "unconfirmedFirstPublication": "First publication unconfirmed · Not scored",
     "deskTargetMissing": "This matchup is no longer listed on the selected day.",
     "provisionalResult": "Provisional result",
     "historicalNoticeText": "Historical view: completed matches with archived odds, without the pre-match edge filter. P/L is theoretical; ratings use all eligible matches.",

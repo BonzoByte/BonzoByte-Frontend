@@ -6,6 +6,7 @@ import { finalMatchResult } from '../../core/helpers/final-match-result';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../core/helpers/model-odds';
 import { ModelOddsDisplayService } from '../../core/services/model-odds-display.service';
 import { summarizeTournamentForecasts, TournamentForecastState, TournamentForecastSummary } from '../../core/helpers/tournament-forecast-summary';
+import {firstPublicationUnconfirmed} from '../../core/helpers/issued-forecast-grade';
 import { ModelGuidancePreferenceService } from '../../core/services/model-guidance-preference.service';
 import { Component, ElementRef, HostListener, Inject, Input, OnDestroy, OnInit, Optional, ViewChild, ViewEncapsulation } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -3254,6 +3255,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
      * This is a grid metric, not the audited pre-match forecast record. */
     private dailyModelGrade(match: Match, final: string | undefined, side: GridMatchPrediction['side'] | undefined): TournamentForecastState {
         const finished = match.isFinished === true || !!final;
+        if(firstPublicationUnconfirmed(match))return {finished,forecast:false,outcome:null,pending:false};
         const forecast = side === 'p1' || side === 'p2';
         const result = match.isFinished === true ? finalMatchResult(match) : final;
         const rated = match.qualityStatus !== 'NonRatedOutcome' && !this.hasResultQualityHold(match) &&
@@ -3282,6 +3284,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
             cached.keys.every(key => Object.prototype.hasOwnProperty.call(record,key) && Object.is(cached.snapshot[key], record[key]))) return cached.view;
 
         const { pick, primaryPrediction, display, isEven, prediction } = this.gridModelSelection(match, issuedMode);
+        const note=firstPublicationUnconfirmed(match)?this.regional.text('matchGrid.unconfirmedFirstPublication'):'';
         const grade=issuedMode?this.dailyModelGrade(match,fast,prediction?.side):null;
         const ungraded = !!prediction && (grade ? !grade.outcome && !grade.pending : !primaryPrediction);
         const lackOfHistory = this.probabilityFirst && !prediction && match.dateModelInsufficientHistory === true;
@@ -3324,17 +3327,17 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 player2:format==='decimal'?this.getDecimalOddsParts(odds.player2):{integer:this.modelPrices!.text(odds.player2),fraction:''}}:null,
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
                 grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
-            predictionTitle:display ? this.regional.text(estimateHint) :
+            predictionTitle:note || (display ? this.regional.text(estimateHint) :
                 isEven ? this.regional.text('modelPerformance.evenMatch') :
                 lackOfHistory ? this.regional.text('modelPerformance.historyNotice') : pick ? this.regional.text('modelPerformance.forecastHint') :
                 preparing && !prediction ? this.regional.text('matchGrid.preparingPrediction') :
                 grade && prediction ? this.regional.text('matchGrid.modelComparisonRule') :
-                ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionTooltip(match),
-            outcome:grade&&prediction ? this.regional.text(grade.outcome==='correct'?'matchGrid.correct':grade.outcome==='incorrect'?
+                ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionTooltip(match)),
+            outcome:note || (grade&&prediction ? this.regional.text(grade.outcome==='correct'?'matchGrid.correct':grade.outcome==='incorrect'?
                 'matchGrid.miss':grade.pending?'matchGrid.pending':'modelPerformance.notScored') :
                 display ? this.regional.text('matchGrid.estimateOnly') :
-                    ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionOutcomeLabel(match),
-            predictionUnavailable:this.regional.text(lackOfHistory ? 'modelPerformance.insufficientHistory' :
+                    ungraded ? this.regional.text('modelPerformance.notScored') : this.getPredictionOutcomeLabel(match)),
+            predictionUnavailable:note || this.regional.text(lackOfHistory ? 'modelPerformance.insufficientHistory' :
                 this.hasResultQualityHold(match) ? 'matchGrid.excluded' : preparing ? 'matchGrid.preparingPrediction' : 'matchGrid.noPrediction'),
             market, marketDecimal:market?this.formatDecimalOdds(market.decimalOdds):'', marketLabel:this.getMarketOddsLabel(match),
             pl:this.probabilityFirst?'—':this.formatPL(match), plClass:this.probabilityFirst?'':this.getPLClass(match), plTitle:this.probabilityFirst?'':this.getPLTooltip(match), historicalPl:!this.probabilityFirst&&this.isHistoricalPL(match),
@@ -3553,6 +3556,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
     }
 
     getPredictionOutcome(match: Match): 'correct' | 'incorrect' | null {
+        if(firstPublicationUnconfirmed(match))return null;
         if (!this.isCanonicalFinishedMatch(match)) return null;
 
         // TennisPrediction stores the winner on the left for every canonical
@@ -3995,6 +3999,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
 
     getTournamentForecastSummary(matches: readonly Match[]): TournamentForecastSummary {
         return summarizeTournamentForecasts(matches, match => {
+            if(firstPublicationUnconfirmed(match))return {finished:match.isFinished===true||!!this.provisionalResult(match),forecast:false,pending:false,outcome:null};
             if (this.probabilityFirst && this.viewMode === 'daily') {
                 const final = this.provisionalResult(match)?.result;
                 return this.dailyModelGrade(match, final, this.gridModelSelection(match, true).prediction?.side);

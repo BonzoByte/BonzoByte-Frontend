@@ -34,6 +34,7 @@ import { StaticArchivesService } from '../../../core/services/static-archives.se
 import { combineLatest, Observable, of, startWith, timer } from 'rxjs';
 import { map, switchMap, catchError } from 'rxjs/operators';
 import { Match, MatchDetailsNeuralNetworkDTO } from 'src/app/core/models/tennis.model';
+import {firstPublicationUnconfirmed} from 'src/app/core/helpers/issued-forecast-grade';
 import { ChangeDetectorRef } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/services/auth.service';
@@ -499,6 +500,7 @@ interface Vm {
     styleUrls: ['./match-details-modal.component.scss'],
 })
 export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy {
+    get unconfirmedPublication():boolean {return firstPublicationUnconfirmed(this.match);}
     // -----------------------------------------------------------------------------------------------
     // Inputs / Outputs / View children
     // -----------------------------------------------------------------------------------------------
@@ -939,7 +941,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                     const nn=this.buildNnVm(r.n);
                     if(nn){
                         // Tie proof of publication to this vector, not another estimate for the same match.
-                        nn.publishedBeforeStart=!archived && issued && !!m.publicForecastIssuedAtUtc &&
+                        nn.publishedBeforeStart=!this.unconfirmedPublication && !archived && issued && !!m.publicForecastIssuedAtUtc &&
                             Date.parse(r.stamp) < Date.parse(m.plannedStartUtc ?? '');
                         raw.n=r.n;vm.nn=nn;
                     }
@@ -1298,7 +1300,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
         const gridP=typeof receipt==='number' && receipt>0 && receipt<1 && axis
             ? 100*(axis===1?receipt:1-receipt)
             : axis===1?this.match.modelProbabilityPlayer1:axis===-1?this.match.modelProbabilityPlayer2:null;
-        const publicIssued=!!axis && (!!this.match.publicForecastIssuedAtUtc || receipt!=null) && typeof gridP==='number' && gridP>0 && gridP<100;
+        const publicIssued=!this.unconfirmedPublication && !!axis && (!!this.match.publicForecastIssuedAtUtc || receipt!=null) && typeof gridP==='number' && gridP>0 && gridP<100;
         const p1Pct = publicIssued ? gridP! : typeof d?.m655 === 'number' ? d.m655 : NaN;
         if ((this.predictionAllowed || publicIssued) && isFinite(p1Pct)) {
             p1.nnProb = Math.min(1, Math.max(0, p1Pct / 100));

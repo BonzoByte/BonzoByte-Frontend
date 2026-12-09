@@ -35,8 +35,18 @@ export function validModelDisplay(value,key){
 export function validForecastGrades(value,key,version=1){
     const v2=version===2;
     if(!validDay(key)||value?.schema!=='bonzobyte.issued-forecast-grades.v'+version||value.day!==key||
-        !noExtra(value,'day,rows,schema')||!Array.isArray(value.rows)||value.rows.length>2500)return false;
+        !(noExtra(value,'day,rows,schema')||v2&&noExtra(value,'day,rows,schema,unconfirmed'))||
+        !Array.isArray(value.rows)||value.rows.length>2500)return false;
     const tp=new Set(),ids=new Set();
+    if('unconfirmed' in value){
+        if(!Array.isArray(value.unconfirmed)||value.rows.length+value.unconfirmed.length>2500)return false;
+        for(const r of value.unconfirmed){
+            if(!Array.isArray(r)||r.length!==7||!r.slice(0,5).every(id)||r[2]===r[3]||tp.has(r[0])||ids.has(r[1])||
+                !(r[5]===null||r.slice(2,4).includes(r[5]))||!(r[6]===null||Array.isArray(r[6])&&r[6].length===2&&
+                    /^(?:2:[01]|[01]:2|3:[012]|[012]:3)$/.test(r[6][0])&&/^[0-7]:[0-7](?:\(\d{1,2}\))?(?: [0-7]:[0-7](?:\(\d{1,2}\))?){1,4}$/.test(r[6][1])))return false;
+            tp.add(r[0]);ids.add(r[1]);
+        }
+    }
     return value.rows.every(r=>{
         if(!Array.isArray(r)||r.length!==(v2?12:10)||!r.slice(0,5).every(id)||tp.has(r[0])||ids.has(r[1])||r[2]===r[3]||
             !prob(r[5])||r[5]===0.5||!r.slice(6,9).every(id)||!(r[6]<=r[7]&&r[7]<=Date.now())||

@@ -1,5 +1,13 @@
 import type { Match } from '../models/tennis.model';
 
+// Keep these evidence-reviewed identities out of scoring even if the optional
+// grade feed times out or the same fixture is displayed from another day.
+const publicationReview:number[][]=[[827586925,1944870,669532,812304,248955],[827586926,1944877,814424,684835,248955],[827586929,1944875,921200,686956,248955],[827586931,1944873,708817,750419,248955],[827586932,1944872,662230,775401,248955],[827587013,1944898,912547,685549,248985],[827587021,1944890,563123,744485,248985],[827587022,1944889,736697,911891,248985]];
+export function firstPublicationUnconfirmed(m:Partial<Match>|null|undefined):boolean{
+    return !!m && publicationReview.some(([id,mid,a,b,e])=>m.matchTPId===id && (!m.matchId||m.matchId===mid) &&
+        m.tournamentEventTPId===e && (m.player1TPId===a&&m.player2TPId===b||m.player1TPId===b&&m.player2TPId===a));
+}
+
 /** V2 records the time of the scoreless observation, not an assumed start, and identifies the public feed. */
 export function applyIssuedGridPicks(matches:Match[],input:unknown,day:string,now=Date.now()):Match[]{
     const packet=input as {schema?:string; day?:string; rows?:unknown[]}|null;
@@ -21,6 +29,7 @@ export function applyIssuedGridPicks(matches:Match[],input:unknown,day:string,no
     const seen=new Set<number>(),dup=new Set<number>();
     for(const m of matches){if(seen.has(m.matchTPId))dup.add(m.matchTPId);seen.add(m.matchTPId);}
     return matches.map(m=>{
+        if(firstPublicationUnconfirmed(m))return {...m,issuedGridPick:undefined};
         const r=rows.get(m.matchTPId);
         if(!r||dup.has(m.matchTPId)||m.matchId!==r[1]||m.tournamentEventTPId!==r[4]||
             m.dateTime?.slice(0,10).replace(/-/g,'')!==day)return m;
@@ -32,7 +41,7 @@ export function applyIssuedGridPicks(matches:Match[],input:unknown,day:string,no
     });
 }
 export function issuedGridGrade(m:Match,fastResult?:string){
-    const pick=m.issuedGridPick;
+    const pick=firstPublicationUnconfirmed(m)?undefined:m.issuedGridPick;
     const state:{forecast:boolean;pending:boolean;outcome:'correct'|'incorrect'|null}={forecast:!!pick,pending:false,outcome:null};
     if(!pick)return state;
     const pending=m.isFinished===false&&!m.result&&!m.resultDetails&&(!m.qualityStatus||m.qualityStatus==='NotAssessed');

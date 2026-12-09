@@ -2,6 +2,7 @@
 <app-bb-modal-shell *ngIf="isOpen" [title]="'matchDetails.title' | translate" [closeLabel]="'common.close' | translate" [headingActions]="true" modalClass="bb-modal--match-details" (closed)="close()">
     <app-copy-match-link bbTitleActions *ngIf="!isPreview && (!scheduleOnly || (canonicalMatchId && gridLinkDay)) && !loading && !isLocked" [inline]="true" [matchTPId]="discussionMatchId" [matchId]="canonicalMatchId" [gridDay]="scheduleOnly ? gridLinkDay : null" [view]="activeTab === 'discussions' ? 'discussion' : 'details'"></app-copy-match-link>
     <div class="bb-match-scroll-body">
+    <p *ngIf="unconfirmedPublication" class="bb-hint" role="note">{{ 'matchGrid.unconfirmedFirstPublication' | translate }}</p>
     <p *ngIf="isPreview" class="bb-hint" role="note">{{ 'popularity.previewNotice' | translate }}</p>
     <app-archive-coverage *ngIf="!isPreview"></app-archive-coverage>
     <!-- =================================================================================================
