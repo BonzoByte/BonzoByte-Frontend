@@ -104,24 +104,16 @@ interface ModelPlSummary {
     totalCount: number;
 }
 
-const simulationLabels: Record<string, string> = {
-    en:'Simulation', hr:'Simulacija', bs:'Simulacija', cs:'Simulace', de:'Simulation', es:'Simulación',
-    fr:'Simulation', hu:'Szimuláció', it:'Simulazione', ja:'シミュレーション', pl:'Symulacja',
-    'pt-BR':'Simulação', ru:'Симуляция', sk:'Simulácia', sl:'Simulacija', 'sr-Latn':'Simulacija'
-};
-
-/** A versioned daily archive supplement, never an issued pick. An explicit
- * missing value also prevents an older display feed filling a different cohort. */
-export function archiveSimulation(match: Match): number | null | undefined {
-    const marker = ';simulation-v4.9=';
-    const reason = match.qualityReason ?? '';
-    const at = reason.indexOf(marker);
-    if (at < 0) return undefined;
-    const raw = reason.slice(at + marker.length);
+/** Daily model estimate, separate from the issued record and its eligibility.
+ * The availability of a final score is NOT a prerequisite for showing WPNN. */
+export function archiveSimulation(match: Match): number | undefined {
+    const raw = /;(?:simulation|wpnn-display|wpnn-original)-v4\.9=(0\.\d+(?:e-\d+)?)$/.exec(match.qualityReason ?? '')?.[1];
     const value = Number(raw);
-    if (match.isFinished !== true || match.qualityStatus !== 'Validated' ||
-        match.calculationEligible !== true || !/^0\.\d+$/.test(raw) || !(value > 0 && value < 1)) return null;
-    return value;
+    return value > 0 && value < 1 ? value : undefined;
+}
+
+function displayOnly(match: Match): boolean {
+    return /;wpnn-display-v4\.9=/.test(match.qualityReason ?? '');
 }
 
 interface MatchRowPresentation {
@@ -3259,15 +3251,12 @@ export class MatchesComponent implements OnInit, OnDestroy {
     private gridModelSelection(match: Match, issuedMode: boolean) {
         const simulation = issuedMode ? archiveSimulation(match) : undefined;
         if (simulation !== undefined) {
-            const display = simulation === null ? undefined :
-                { player1: simulation, player2: 1 - simulation, dateOnly: false };
+            const display = { player1: simulation, player2: 1 - simulation, dateOnly: false };
             const isEven = simulation === 0.5;
-            const prediction: GridMatchPrediction | null = !display ? null : {
-                ...(isEven ? { side:null, playerName:this.regional.text('modelPerformance.evenMatch'),
-                    confidence:50, tone:'lean' as const } :
-                    this.predictionCardForPair(match, display.player1 * 100, display.player2 * 100)),
-                label:simulationLabels[this.regional.language()] ?? simulationLabels['en']
-            };
+            const prediction: GridMatchPrediction = isEven ?
+                { side:null, playerName:this.regional.text('modelPerformance.evenMatch'),
+                    confidence:50, label:'', tone:'lean' } :
+                this.predictionCardForPair(match, simulation * 100, (1 - simulation) * 100);
             return { pick:undefined, primaryPrediction:null, display, isEven, prediction };
         }
         const pick=issuedMode?match.issuedGridPick:undefined;
@@ -3288,7 +3277,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
      * This is a grid metric, not the audited pre-match forecast record. */
     private dailyModelGrade(match: Match, final: string | undefined, side: GridMatchPrediction['side'] | undefined): TournamentForecastState {
         const finished = match.isFinished === true || !!final;
-        if(firstPublicationUnconfirmed(match))return {finished,forecast:false,outcome:null,pending:false};
+        if (firstPublicationUnconfirmed(match) || displayOnly(match) ||
+            (archiveSimulation(match) != null && (!match.calculationEligible || match.qualityStatus !== 'Validated')))
+            return {finished,forecast:false,outcome:null,pending:false};
         const forecast = side === 'p1' || side === 'p2';
         const result = match.isFinished === true ? finalMatchResult(match) : final;
         const rated = match.qualityStatus !== 'NonRatedOutcome' && !this.hasResultQualityHold(match) &&
@@ -3362,7 +3353,11 @@ export class MatchesComponent implements OnInit, OnDestroy {
                 player2:format==='decimal'?this.getDecimalOddsParts(odds.player2):{integer:this.modelPrices!.text(odds.player2),fraction:''}}:null,
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
                 grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
-            predictionTitle:simulated ? [prediction?.label + ' · BonzoByteML v4.9',note].filter(Boolean).join(' — ') :
+            predictionTitle:simulated ? ['BonzoByteML v4.9',
+                this.regional.text(displayOnly(match) ? 'predictionTrace.notScored' :
+                    match.qualityReason?.includes(';wpnn-original-v4.9=') ?
+                    'matchGrid.modelComparisonRule' : 'matchGrid.modelComparisonEstimate'),
+                note || (ungraded ? this.regional.text('modelPerformance.notScored') : '')].filter(Boolean).join(' — ') :
                 note || (display ? this.regional.text(estimateHint) :
                 isEven ? this.regional.text('modelPerformance.evenMatch') :
                 lackOfHistory ? this.regional.text('modelPerformance.historyNotice') : pick ? this.regional.text('modelPerformance.forecastHint') :
