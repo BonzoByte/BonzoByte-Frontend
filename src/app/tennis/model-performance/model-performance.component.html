@@ -28,6 +28,10 @@
       <div class="performance-table"><table><thead><tr><th>{{ 'modelPerformance.period' | translate }}</th><th>{{ 'modelPerformance.forecasts' | translate }}</th><th>{{ 'modelPerformance.correct' | translate }}</th><th>{{ 'modelPerformance.accuracy' | translate }}</th><th>{{ 'modelPerformance.coverage' | translate }}</th><th>{{ 'modelPerformance.brier' | translate }}</th></tr></thead><tbody><tr *ngFor="let row of periods"><th>{{ row.period }}</th><td>{{ count(row.matches) }}</td><td>{{ count(row.correct) }}</td><td>{{ pct(row.accuracy) }}</td><td>{{ pct(row.coverage) }}</td><td>{{ num(row.brier) }}</td></tr></tbody></table></div>
     </section>
     <section class="performance-panel" *ngIf="cohort as c"><h2>{{ 'modelPerformance.surfaces' | translate }}</h2><div class="performance-table"><table><thead><tr><th>{{ 'details.surface' | translate }}</th><th>{{ 'modelPerformance.forecasts' | translate }}</th><th>{{ 'modelPerformance.accuracy' | translate }}</th><th>{{ 'modelPerformance.coverage' | translate }}</th></tr></thead><tbody><tr *ngFor="let row of c.surfaces"><th>{{ ('surfaces.' + row.surface.toLowerCase()) | translate }}</th><td>{{ count(row.matches) }}</td><td>{{ pct(row.accuracy) }}</td><td>{{ pct(row.coverage) }}</td></tr></tbody></table></div></section>
-    <p class="performance-footnote">{{ 'modelPerformance.sourceCoverage' | translate }}: {{ count(report.scopes['ALL'].eligibleMatches) }} / {{ count(report.sourceMatches) }} · {{ 'modelPerformance.excluded' | translate }}: {{ count(excluded) }}</p>
+    <details class="performance-footnote">
+      <summary>{{ 'common.all' | translate }} · {{ 'modelPerformance.sourceCoverage' | translate }}: {{ count(report.scopes['ALL'].eligibleMatches) }} / {{ count(report.sourceMatches) }}<ng-container *ngIf="report.finishedMatches != null"> · {{ 'favourites.finished' | translate }}: {{ count(report.finishedMatches) }}</ng-container> · {{ 'modelPerformance.excluded' | translate }}: {{ count(excluded) }}</summary>
+      <p *ngIf="report.model">{{ report.model }} · {{ 'modelPerformance.storedOnly' | translate }}</p>
+      <div *ngFor="let entry of report.exclusions | keyvalue">{{ ('modelPerformance.omit_' + entry.key) | translate }}: {{ count(entry.value) }}</div>
+    </details>
   </ng-container>
 </main>

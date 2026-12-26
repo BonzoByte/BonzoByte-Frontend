@@ -3277,7 +3277,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
      * This is a grid metric, not the audited pre-match forecast record. */
     private dailyModelGrade(match: Match, final: string | undefined, side: GridMatchPrediction['side'] | undefined): TournamentForecastState {
         const finished = match.isFinished === true || !!final;
-        if (firstPublicationUnconfirmed(match) || displayOnly(match) ||
+        // A replay can be compared with a validated final in this model-only grid.
+        // It never becomes an issued pick, or feeds the stored-WPNN report.
+        if (firstPublicationUnconfirmed(match) ||
             (archiveSimulation(match) != null && (!match.calculationEligible || match.qualityStatus !== 'Validated')))
             return {finished,forecast:false,outcome:null,pending:false};
         const forecast = side === 'p1' || side === 'p2';
@@ -3354,7 +3356,7 @@ export class MatchesComponent implements OnInit, OnDestroy {
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
                 grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
             predictionTitle:simulated ? ['BonzoByteML v4.9',
-                this.regional.text(displayOnly(match) ? 'predictionTrace.notScored' :
+                this.regional.text(displayOnly(match) && ungraded ? 'predictionTrace.notScored' :
                     match.qualityReason?.includes(';wpnn-original-v4.9=') ?
                     'matchGrid.modelComparisonRule' : 'matchGrid.modelComparisonEstimate'),
                 note || (ungraded ? this.regional.text('modelPerformance.notScored') : '')].filter(Boolean).join(' — ') :

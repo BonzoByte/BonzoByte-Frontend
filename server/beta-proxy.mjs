@@ -90,6 +90,13 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
                     return new Response(null, { status: 303, headers: { ...privateHeaders, Location: '/' } });
                 return denied(410, 'BETA_ACCESS_DISABLED');
             }
+            // Keep the existing public URLs. Never substitute a stale static file on failure.
+            if (pathname === '/research/model-performance/report.json' ||
+                pathname === '/research/model-performance/report-2000.json') {
+                if (!['GET','HEAD'].includes(request.method)) return denied(405,'METHOD_NOT_ALLOWED');
+                const year = pathname.endsWith('-2000.json') ? 2000 : 1990;
+                return rewrite(new URL('/api/archives/model-performance/' + year, backend), {headers:privateHeaders});
+            }
             if (scheduleDay) return scheduleResponse();
             if (fixtureDay) return fixtureResponse();
             if (displayKey) return displayResponse();

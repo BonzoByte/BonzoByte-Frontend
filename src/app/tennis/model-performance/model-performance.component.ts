@@ -10,7 +10,7 @@ import { RegionalSettingsService } from '../../core/services/regional-settings.s
 
 interface Metric {matches:number;correct:number;accuracy:number|null;coverage:number|null;meanConfidence:number|null;brier:number|null;logLoss:number|null;}
 interface Cohort extends Metric {threshold:number;calibration:(Metric&{fromPercent:number;toPercent:number})[];periods:(Metric&{period:string})[];surfaces:(Metric&{surface:string})[];}
-interface PerformanceReport {schema:string;generatedAtUtc:string;window:{fromInclusive:string;throughInclusive:string};sourceMatches:number;exclusions:Record<string,number>;marketOddsUsed:boolean;retrospective:boolean;prospectivelyValidated:boolean;predictionEligibility:{policyId:string;minimumPriorMatchesForEitherPlayer:number;sameTour:boolean;historyFromInclusive:string;excludesCurrentMatch:boolean};scopes:Record<string,{eligibleMatches:number;cohorts:Cohort[]}>;}
+interface PerformanceReport {schema:string;generatedAtUtc:string;window:{fromInclusive:string;throughInclusive:string};sourceMatches:number;finishedMatches?:number;model?:string;exclusions:Record<string,number>;marketOddsUsed:boolean;retrospective:boolean;prospectivelyValidated:boolean;predictionEligibility:{policyId:string;minimumPriorMatchesForEitherPlayer:number;sameTour:boolean;historyFromInclusive:string;excludesCurrentMatch:boolean};scopes:Record<string,{eligibleMatches:number;cohorts:Cohort[]}>;}
 
 @Component({selector:'app-model-performance',standalone:true,imports:[CommonModule,FormsModule,TranslateModule,BaseChartDirective],
   templateUrl:'./model-performance.component.html',styleUrls:['./model-performance.component.scss']})
