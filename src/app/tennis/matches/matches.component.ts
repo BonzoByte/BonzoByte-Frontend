@@ -104,6 +104,26 @@ interface ModelPlSummary {
     totalCount: number;
 }
 
+const simulationLabels: Record<string, string> = {
+    en:'Simulation', hr:'Simulacija', bs:'Simulacija', cs:'Simulace', de:'Simulation', es:'Simulación',
+    fr:'Simulation', hu:'Szimuláció', it:'Simulazione', ja:'シミュレーション', pl:'Symulacja',
+    'pt-BR':'Simulação', ru:'Симуляция', sk:'Simulácia', sl:'Simulacija', 'sr-Latn':'Simulacija'
+};
+
+/** A versioned daily archive supplement, never an issued pick. An explicit
+ * missing value also prevents an older display feed filling a different cohort. */
+export function archiveSimulation(match: Match): number | null | undefined {
+    const marker = ';simulation-v4.9=';
+    const reason = match.qualityReason ?? '';
+    const at = reason.indexOf(marker);
+    if (at < 0) return undefined;
+    const raw = reason.slice(at + marker.length);
+    const value = Number(raw);
+    if (match.isFinished !== true || match.qualityStatus !== 'Validated' ||
+        match.calculationEligible !== true || !/^0\.\d+$/.test(raw) || !(value > 0 && value < 1)) return null;
+    return value;
+}
+
 interface MatchRowPresentation {
     date: string; dateTitle: string; plannedStart: string; plannedStartUtc: string | null; tournament: string; strength: number; strengthTitle: string;
     surface: string; surfaceClass: string; surfaceLabel: string; round: string; roundTitle: string;
@@ -3237,6 +3257,19 @@ export class MatchesComponent implements OnInit, OnDestroy {
     }
 
     private gridModelSelection(match: Match, issuedMode: boolean) {
+        const simulation = issuedMode ? archiveSimulation(match) : undefined;
+        if (simulation !== undefined) {
+            const display = simulation === null ? undefined :
+                { player1: simulation, player2: 1 - simulation, dateOnly: false };
+            const isEven = simulation === 0.5;
+            const prediction: GridMatchPrediction | null = !display ? null : {
+                ...(isEven ? { side:null, playerName:this.regional.text('modelPerformance.evenMatch'),
+                    confidence:50, tone:'lean' as const } :
+                    this.predictionCardForPair(match, display.player1 * 100, display.player2 * 100)),
+                label:simulationLabels[this.regional.language()] ?? simulationLabels['en']
+            };
+            return { pick:undefined, primaryPrediction:null, display, isEven, prediction };
+        }
         const pick=issuedMode?match.issuedGridPick:undefined;
         const primaryPrediction = pick?this.predictionCardForPair(match,pick.p1*100,(1-pick.p1)*100):this.getPrediction(match);
         const even = this.probabilityFirst && !primaryPrediction &&
@@ -3288,7 +3321,9 @@ export class MatchesComponent implements OnInit, OnDestroy {
         const grade=issuedMode?this.dailyModelGrade(match,fast,prediction?.side):null;
         const ungraded = !!prediction && (grade ? !grade.outcome && !grade.pending : !primaryPrediction);
         const lackOfHistory = this.probabilityFirst && !prediction && match.dateModelInsufficientHistory === true;
-        const estimateHint = issuedMode ? 'matchGrid.modelComparisonEstimate' :
+        const simulated = issuedMode && archiveSimulation(match) != null;
+        const estimateHint = simulated ? 'matchGrid.modelComparisonRule' :
+            issuedMode ? 'matchGrid.modelComparisonEstimate' :
             display?.dateOnly ? 'modelPerformance.dateModelEstimateHint' : 'modelPerformance.retrospectivePredictionHint';
         const probabilities = pick?[pick.p1*100,(1-pick.p1)*100]:this.parseProbs(match);
         const firstPrice = display ? modelDecimalOdds(display.player1, 'fraction') : modelDecimalOdds(probabilities[0], 'percent');
@@ -3321,13 +3356,14 @@ export class MatchesComponent implements OnInit, OnDestroy {
             result:this.getDisplayResult(match), sets:this.formatResultDetails(match.resultDetails),
             qualityHold:this.hasResultQualityHold(match), qualityTitle:this.getResultQualityTooltip(match),
             oddsTitle:this.probabilityFirst ? this.regional.text(display ?
-                (display.dateOnly ? estimateHint : 'modelPerformance.retrospectiveOddsHint') : 'modelPerformance.modelOddsHint') : this.getMarketOddsTooltip(match),
+                (simulated || display.dateOnly ? estimateHint : 'modelPerformance.retrospectiveOddsHint') : 'modelPerformance.modelOddsHint') : this.getMarketOddsTooltip(match),
             odds:odds?{verified:odds.verified,
                 player1:format==='decimal'?this.getDecimalOddsParts(odds.player1):{integer:this.modelPrices!.text(odds.player1),fraction:''},
                 player2:format==='decimal'?this.getDecimalOddsParts(odds.player2):{integer:this.modelPrices!.text(odds.player2),fraction:''}}:null,
             prediction, predictionClass:ungraded ? `prediction-cell--${prediction?.tone} prediction-cell--ungraded` :
                 grade && prediction ? `prediction-cell--${prediction.tone} prediction-cell--${grade.outcome??(grade.pending?'pending':'ungraded')}` : this.getPredictionClass(match),
-            predictionTitle:note || (display ? this.regional.text(estimateHint) :
+            predictionTitle:simulated ? [prediction?.label + ' · BonzoByteML v4.9',note].filter(Boolean).join(' — ') :
+                note || (display ? this.regional.text(estimateHint) :
                 isEven ? this.regional.text('modelPerformance.evenMatch') :
                 lackOfHistory ? this.regional.text('modelPerformance.historyNotice') : pick ? this.regional.text('modelPerformance.forecastHint') :
                 preparing && !prediction ? this.regional.text('matchGrid.preparingPrediction') :
