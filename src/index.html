@@ -47,7 +47,9 @@
             window.BB_referral_token = token;
             try { sessionStorage.setItem('bonzobyte.referral.pending.v1', token); } catch (_) { }
             params.delete('ref');
-            history.replaceState(history.state, document.title, window.location.pathname + window.location.search
+            // A referral to / arrives at /matches with its fragment after the server redirect.
+            var destination = window.location.pathname === '/matches' ? '/register' : window.location.pathname;
+            history.replaceState(history.state, document.title, destination + window.location.search
                 + (params.toString() ? '#' + params.toString() : ''));
         })();
     </script>

@@ -40,16 +40,31 @@ test('canonical public pages serve the same app to guests and crawlers, with per
     }
     assert.equal((await handler({SITE_ACCESS_MODE:'invited'})(req('/matches'))).status,303);
 });
-test('the public homepage offers an anonymous daily desk and a real reading guide in static HTML', async () => {
-    for (const [p,language,expected] of [['/','en','en'],['/','hr-HR, en;q=0.8','hr'],['/?lang=hr','en','hr'],['/?utm_source=google','hr;q=0,en','en']]) {
+test('public entry redirects directly to Matches without losing campaign parameters or looping', async () => {
+    for (const query of ['', '?utm_source=mail&utm_medium=a%20b&fbclid=1', '?gclid=2']) {
+        for (const method of ['GET','HEAD']) {
+            const response = await handler()(req('/'+query,method,{'accept-language':'hr-HR'}));
+            assert.equal(response.status,307);
+            assert.equal(response.headers.get('location'),'/matches'+query);
+            assert.match(response.headers.get('cache-control'), /no-store/);
+            assert.equal(await response.text(),'');
+            const grid = await handler()(req(response.headers.get('location'),method));
+            assert.equal(grid.headers.get('location'),null);
+            assert.equal(grid.headers.get('x-middleware-rewrite'),origin+searchEntry('/matches'));
+        }
+    }
+});
+
+test('the language links keep the daily desk and reading guide accessible in static HTML', async () => {
+    for (const [p,language,expected] of [['/?lang=en','hr','en'],['/?lang=hr','en','hr'],['/?lang=hr&utm_source=google','en','hr'],['/?lang=auto','hr-HR, en;q=0.8','hr']]) {
         const response=await handler()(req(p,'GET',{'accept-language':language}));
         assert.equal(response.status,200);
         assert.equal(response.headers.get('content-language'),expected);
         assert.equal(response.headers.get('x-robots-tag'),'index, follow');
-        const html=await response.text(); assert.ok(html.includes('rel="canonical" href="'+origin+'/"'));
+        const html=await response.text(); assert.ok(html.includes('rel="canonical" href="'+origin+'/?lang='+expected+'"'));
         for(const s of ['href="/tennis-today"','href="#kako-citati-prognozu"','id="kako-citati-prognozu"','href="/matches"',expected==='hr'?'Današnji mečevi':'Today’s matches',expected==='hr'?'Kako čitati prognozu':'How to read a prediction']) assert.ok(html.includes(s),s);
     }
-    const head=await handler()(req('/','HEAD'));assert.equal(head.headers.get('x-robots-tag'),'index, follow');assert.equal(await head.text(),'');
+    const head=await handler()(req('/?lang=en','HEAD'));assert.equal(head.headers.get('x-robots-tag'),'index, follow');assert.equal(await head.text(),'');
     assert.match((await handler()(req('/?token=test'))).headers.get('x-robots-tag'),/noindex/);
     assert.equal((await handler()(req('/','POST',{origin}))).status,405);
 });

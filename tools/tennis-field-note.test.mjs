@@ -44,7 +44,7 @@ test('robots advertises the sitemap containing canonical public browsing and edi
  assert.ok((await (await go('/robots.txt')).text()).includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(await (await go('/robots.txt','invited')).text(),/Sitemap/);
  const r=await go('/sitemap.xml');assert.match(r.headers.get('content-type'),/xml/);
- assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath,karlovic.hr.path,karlovic.en.path,snails.hr.path,snails.en.path,...searchPages.keys()].map(p=>origin+p));
+ assert.deepEqual([...((await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g))].map(m=>m[1]),['/?lang=en','/?lang=hr','/tennis-stats','/tennis-today',sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath,karlovic.hr.path,karlovic.en.path,snails.hr.path,snails.en.path,...searchPages.keys()].map(p=>origin+p));
  assert.equal((await go('/sitemap.xml','invited')).status,303);
 });
 test('all archive links use the homepage language and mark Croatian destinations in English only',async()=>{

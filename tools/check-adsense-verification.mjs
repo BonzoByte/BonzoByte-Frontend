@@ -41,12 +41,16 @@ async function run(args) {
     const publisher = publishers[0]?.slice('--publisher='.length);
     let html;
     if (live) {
-        const response = await fetch(publicHome, { redirect: 'error', signal: AbortSignal.timeout(10_000) });
+        const entry = await fetch(publicHome, { redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+        const destination = new URL(entry.headers.get('location') ?? '', publicHome);
+        if (entry.status !== 307 || destination.href !== publicHome+'matches')
+            throw Error('Expected the public root to redirect to Matches.');
+        const response = await fetch(destination, { redirect: 'error', signal: AbortSignal.timeout(10_000) });
         if (response.status !== 200 || !response.headers.get('content-type')?.toLowerCase().startsWith('text/html'))
             throw Error('The public homepage did not return HTTP 200 HTML.');
         html = await response.text();
     } else {
-        html = await readFile(new URL('../dist/frontend/browser/index.html', import.meta.url), 'utf8');
+        html = await readFile(new URL('../dist/frontend/browser/search-entries/matches.html', import.meta.url), 'utf8');
     }
     checkVerificationHtml(html, publisher);
     console.log(`${live ? 'Public homepage' : 'Local build'}: ${publisher ? 'matching verification tag' : 'no publisher tag'}; no Google ad or consent code in initial HTML.`);
