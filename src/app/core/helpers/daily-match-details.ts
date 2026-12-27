@@ -1,6 +1,52 @@
 import type { Match } from '../models/tennis.model';
 import type { MatchDetailsRaw } from '../models/match-details.model';
 
+/** Daily display only. Never feed an archive supplement into scoring or stored predictions. */
+export function archiveSimulation(match: Partial<Match>): number | undefined {
+    const raw = /;(?:simulation|wpnn-display|wpnn-original)-v4\.9=(0\.\d+(?:e-\d+)?)$/.exec(match.qualityReason ?? '')?.[1];
+    const value = Number(raw);
+    return value > 0 && value < 1 ? value : undefined;
+}
+
+export function dailyOrientation(m: Partial<Match>, d: MatchDetailsRaw): 0 | 1 | -1 {
+    if (!d || !m.matchTPId || d.m001 !== m.matchTPId || !m.tournamentEventTPId || d.t?.t01 !== m.tournamentEventTPId ||
+        !m.player1TPId || !m.player2TPId || m.player1TPId === m.player2TPId) return 0;
+    if (d.m004 === m.player1TPId && d.m005 === m.player2TPId) return 1;
+    return d.m004 === m.player2TPId && d.m005 === m.player1TPId ? -1 : 0;
+}
+
+/** Mirror the grid's v4.9 supplement on the detail header's player axis. */
+export function dailySupplement(m: Partial<Match>, d: MatchDetailsRaw) {
+    const axis = dailyOrientation(m, d);
+    const p = archiveSimulation(m);
+    if (!axis || m.locked || p == null || !m.dateTime || m.dateTime.slice(0, 10) !== d.m003?.slice(0, 10)) return null;
+    return {
+        pair: (axis === 1 ? [p, 1 - p] : [1 - p, p]) as [number, number],
+        retrospective: !m.qualityReason?.includes(';wpnn-original-v4.9='),
+    };
+}
+
+const COMPONENTS = ['Blend43','Blend44','Selective45','Surface46','Level47','Experience48'] as const;
+
+/** A separate consensus record, never an old 161-input vector or a grading source. */
+export function consensusRecord(d: MatchDetailsRaw) {
+    const v = d['rally49Details'];
+    if (v?.schema !== 'rally49.consensus-inputs.v1' || v.gradingAllowed !== false ||
+        !['annual','stored','display'].includes(v.kind) || v.match !== d.m001 || v.event !== d.t?.t01 ||
+        !v.day || v.day !== d.m003?.slice(0,10) || !d.m004 || !d.m005 || d.m004 === d.m005 ||
+        !((v.left === d.m004 && v.right === d.m005) || (v.left === d.m005 && v.right === d.m004))) return null;
+    const valid = (p: number) => Number.isFinite(p) && p >= 0 && p <= 1;
+    if (!valid(v.probabilityLeft) || v.probabilityLeft === 0 || v.probabilityLeft === 1 ||
+        !v.inputs || Object.keys(v.inputs).length !== COMPONENTS.length ||
+        !COMPONENTS.every(k => valid(v.inputs[k]))) return null;
+    const pair = (p: number): [number, number] => v.left === d.m004 ? [p, 1-p] : [1-p, p];
+    return {
+        probabilities: pair(v.probabilityLeft),
+        note: v.kind === 'stored' ? 'predictionTrace.unknown' : 'predictionTrace.retrospective',
+        rows: COMPONENTS.map(name => ({ name, pair: pair(v.inputs[name]) }))
+    };
+}
+
 /** Use the daily row as the identity for the normal details renderer. Never
  * manufacture archive-only statistics, market prices or neural-network inputs. */
 export function dailyMatchDetails(m:Partial<Match>):MatchDetailsRaw|null {

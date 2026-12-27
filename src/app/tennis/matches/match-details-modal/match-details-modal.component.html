@@ -386,6 +386,25 @@
 
         <!-- Main content -->
         <ng-container *ngIf="activeTab!=='discussions' && !loading && !error && vm as v">
+            <ng-template #probRow>
+                <div class="bb-comp-row">
+                    <div class="bb-comp-left">{{ nnPct(v.overviewProb[0]) }}</div>
+                    <div class="bb-comp-mid">{{ 'matchDetails.winProbability' | translate }}</div>
+                    <div class="bb-comp-right">{{ nnPct(v.overviewProb[1]) }}</div>
+                </div>
+            </ng-template>
+            <ng-template #priceRow>
+                <div class="bb-comp-row">
+                    <div class="bb-comp-left">{{ probabilityFirst ? modelOddsText(v.overviewProb[0]) : oddsText(v.p1.odds) }}</div>
+                    <div class="bb-comp-mid" [title]="(probabilityFirst ? 'modelPerformance.modelOddsHint' : 'matches.odds') | translate">{{ (probabilityFirst ? 'modelPerformance.modelOdds' : 'matches.odds') | translate }}</div>
+                    <div class="bb-comp-right">{{ probabilityFirst ? modelOddsText(v.overviewProb[1]) : oddsText(v.p2.odds) }}</div>
+                </div>
+            </ng-template>
+            <ng-template #modelNote>
+                <p *ngIf="v.modelNote && v.overviewProb[0] != null" class="bb-model-note">
+                    <strong *ngIf="v.rally49">BonzoByteML v4.9 · </strong>{{ v.modelNote | translate }}
+                </p>
+            </ng-template>
             <!-- OVERVIEW -->
             <section *ngIf="activeTab==='overview'" class="bb-panel">
                 <ng-container *ngTemplateOutlet="playersHeader; context: { v: v }"></ng-container>
@@ -421,11 +440,7 @@
                         </div>
                     </div>
 
-                    <div class="bb-comp-row">
-                        <div class="bb-comp-left">{{ nnPct(v.overviewProb[0]) }}</div>
-                        <div class="bb-comp-mid">{{ 'matchDetails.winProbability' | translate }}</div>
-                        <div class="bb-comp-right">{{ nnPct(v.overviewProb[1]) }}</div>
-                    </div>
+                    <ng-container *ngTemplateOutlet="probRow"></ng-container>
 
                     <div class="bb-comp-row" *ngIf="v.surfaceForm$ | async as form"
                          [title]="('matchDetails.wins' | translate) + ' – ' + ('matchDetails.losses' | translate)">
@@ -434,11 +449,7 @@
                         <div class="bb-comp-right">{{ surfaceRecordText(form[1]) }}</div>
                     </div>
 
-                    <div class="bb-comp-row">
-                        <div class="bb-comp-left">{{ probabilityFirst ? modelOddsText(v.overviewProb[0]) : oddsText(v.p1.odds) }}</div>
-                        <div class="bb-comp-mid" [title]="(probabilityFirst ? 'modelPerformance.modelOddsHint' : 'matches.odds') | translate">{{ (probabilityFirst ? 'modelPerformance.modelOdds' : 'matches.odds') | translate }}</div>
-                        <div class="bb-comp-right">{{ probabilityFirst ? modelOddsText(v.overviewProb[1]) : oddsText(v.p2.odds) }}</div>
-                    </div>
+                    <ng-container *ngTemplateOutlet="priceRow"></ng-container>
 
                     <div class="bb-comp-row" *ngIf="!probabilityFirst">
                         <div class="bb-comp-left">{{ edgeText(v.edgeP1) }}</div>
@@ -468,6 +479,7 @@
                         </div>
                     </div>
                 </div>
+                <ng-container *ngTemplateOutlet="modelNote"></ng-container>
             </section>
 
             <!-- TS BREAKDOWN -->
@@ -1131,15 +1143,42 @@
             NN TAB
             ========================================================================================= -->
             <section *ngIf="activeTab === 'nn'" class="bb-tab-panel">
-                <ng-container *ngIf="!vm.nn?.axisNames?.length">
+                <ng-container *ngIf="!vm.nn?.axisNames?.length || v.consensus || v.rally49">
                     <ng-container *ngTemplateOutlet="playersHeader; context: { v: v }"></ng-container>
                 </ng-container>
+                <div class="bb-compare" *ngIf="v.consensus as c; else summaryOnly">
+                    <p class="bb-model-note"><strong>BonzoByteML v4.9</strong> · {{ c.note | translate }}</p>
+                    <div class="bb-comp-row">
+                        <strong class="bb-comp-left">{{ nnPct(c.probabilities[0]) }}</strong>
+                        <div class="bb-comp-mid">{{ 'matchDetails.winProbability' | translate }}</div>
+                        <strong class="bb-comp-right">{{ nnPct(c.probabilities[1]) }}</strong>
+                    </div>
+                    <div class="bb-comp-row">
+                        <div class="bb-comp-left">{{ modelOddsText(c.probabilities[0]) }}</div>
+                        <div class="bb-comp-mid">{{ 'modelPerformance.modelOdds' | translate }}</div>
+                        <div class="bb-comp-right">{{ modelOddsText(c.probabilities[1]) }}</div>
+                    </div>
+                    <p class="bb-model-note">{{ 'predictionTrace.inputs' | translate }} · v4.9</p>
+                    <div *ngFor="let input of c.rows" class="bb-comp-row">
+                        <div class="bb-comp-left">{{ nnPct(input.pair[0]) }}</div>
+                        <div class="bb-comp-mid">{{ input.name }}</div>
+                        <div class="bb-comp-right">{{ nnPct(input.pair[1]) }}</div>
+                    </div>
+                </div>
+                <ng-template #summaryOnly>
+                <div class="bb-compare" *ngIf="probabilityFirst && v.overviewProb[0] != null && (v.rally49 || !vm.nn)">
+                    <ng-container *ngTemplateOutlet="probRow"></ng-container>
+                    <ng-container *ngTemplateOutlet="priceRow"></ng-container>
+                    <ng-container *ngTemplateOutlet="modelNote"></ng-container>
+                </div>
+                </ng-template>
                 <ng-container *ngIf="vm.nn as nn; else nnUnavailable">
+                    <p class="bb-model-note" *ngIf="v.rally49 || v.consensus">{{ 'predictionTrace.inputs' | translate }} · {{ nn.version }}</p>
                     <app-prediction-trace [record]="nn"></app-prediction-trace>
                 </ng-container>
 
                 <ng-template #nnUnavailable>
-                    <div class="bb-alert">
+                    <div *ngIf="!v.consensus" class="bb-alert">
                         {{ (drawInputsLoading ? 'common.loading' : 'predictionTrace.unavailable') | translate }}
                     </div>
                 </ng-template>

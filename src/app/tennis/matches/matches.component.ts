@@ -4,6 +4,8 @@ import { HttpClient } from '@angular/common/http';
 import { ArchiveCoverageComponent } from '../../shared/ui/archive-coverage/archive-coverage.component';
 import { finalMatchResult } from '../../core/helpers/final-match-result';
 import { PROBABILITY_FIRST, modelDecimalOdds } from '../../core/helpers/model-odds';
+import { archiveSimulation } from '../../core/helpers/daily-match-details';
+export { archiveSimulation };
 import { ModelOddsDisplayService } from '../../core/services/model-odds-display.service';
 import { summarizeTournamentForecasts, TournamentForecastState, TournamentForecastSummary } from '../../core/helpers/tournament-forecast-summary';
 import {firstPublicationUnconfirmed} from '../../core/helpers/issued-forecast-grade';
@@ -102,14 +104,6 @@ interface ModelPlSummary {
     roiPercent: number;
     eligibleCount: number;
     totalCount: number;
-}
-
-/** Daily model estimate, separate from the issued record and its eligibility.
- * The availability of a final score is NOT a prerequisite for showing WPNN. */
-export function archiveSimulation(match: Match): number | undefined {
-    const raw = /;(?:simulation|wpnn-display|wpnn-original)-v4\.9=(0\.\d+(?:e-\d+)?)$/.exec(match.qualityReason ?? '')?.[1];
-    const value = Number(raw);
-    return value > 0 && value < 1 ? value : undefined;
 }
 
 function displayOnly(match: Match): boolean {

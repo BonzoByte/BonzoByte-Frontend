@@ -23,7 +23,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SimpleChanges } from '@angular/core';
 import { FixturePreviewComponent } from './fixture-preview.component';
-import { dailyMatchDetails } from '../../../core/helpers/daily-match-details';
+import { consensusRecord, dailySupplement, dailyMatchDetails, dailyOrientation } from '../../../core/helpers/daily-match-details';
 import { knownSurface, lastFiveOnSurface, SurfaceRecord } from '../../../core/helpers/fixture-form';
 import { ratingProbability } from '../../../core/helpers/player-comparison';
 import { ProvisionalScore, reversePublicScore } from '../../../core/helpers/provisional-match-result';
@@ -468,6 +468,9 @@ interface VmTournamentHeader {
 
 interface Vm {
     overviewProb: [number | undefined, number | undefined];
+    modelNote?: string;
+    rally49: boolean;
+    consensus: ReturnType<typeof consensusRecord>;
     header: VmTournamentHeader;
     surfaceForm$: Observable<(SurfaceRecord | null)[]> | null;
     p1: VmPlayer;
@@ -512,10 +515,7 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
     @Input() dailyPreview = false;
     @Input() publicScore?: ProvisionalScore;
     private dailyOrientation(d:any): 0|1|-1 {
-        const m=this.match;
-        if(!this.dailyPreview||!d||d.m001!==m.matchTPId||!m.tournamentEventTPId||d.t?.t01!==m.tournamentEventTPId)return 0;
-        if(d.m004===m.player1TPId && d.m005===m.player2TPId)return 1;
-        return d.m004===m.player2TPId && d.m005===m.player1TPId?-1:0;
+        return this.dailyPreview ? dailyOrientation(this.match, d) : 0;
     }
     get overviewPublicScore(){
         const axis=this.dailyOrientation(this.raw),s=this.publicScore;
@@ -1318,6 +1318,15 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
             Math.abs(estimate.player1+estimate.player2-1)<0.00001
             ? (axis===1?[estimate.player1,estimate.player2]:[estimate.player2,estimate.player1]) : null;
 
+        // Keep the grid's display layer independent of the stored NN record and all grading.
+        const supplement = this.probabilityFirst && axis && !this.isLocked && !this.isPreview
+            ? dailySupplement(this.match, d) : null;
+        const consensus = this.probabilityFirst && !this.isLocked && !this.match.locked && !this.isPreview &&
+            (!this.dailyPreview || axis) ? consensusRecord(d) : null;
+        const rally49 = !!supplement || (!!axis && this.match.qualityReason === 'v4.9-sql-prematch');
+        const modelNote = supplement?.retrospective || (!supplement && displayPair)
+            ? 'predictionTrace.retrospective' : rally49 ? 'predictionTrace.unknown' : undefined;
+
         // Odds: m012/m013
         const bestP1 = this.bestOddsP1Row;
         const bestP2 = this.bestOddsP2Row;
@@ -1344,7 +1353,11 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
 
         return {
             header,
-            overviewProb: displayPair ? [displayPair[0],displayPair[1]] : [p1.nnProb,p2.nnProb],
+            overviewProb: supplement?.pair ?? (displayPair ? [displayPair[0],displayPair[1]] :
+                p1.nnProb == null && consensus ? consensus.probabilities : [p1.nnProb,p2.nnProb]),
+            modelNote: modelNote ?? (p1.nnProb == null ? consensus?.note : undefined),
+            consensus,
+            rally49,
             surfaceForm$: this.overviewForm(d),
             p1,
             p2,
