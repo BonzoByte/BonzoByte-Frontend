@@ -3274,7 +3274,10 @@ export class MatchesComponent implements OnInit, OnDestroy {
         // A replay can be compared with a validated final in this model-only grid.
         // It never becomes an issued pick, or feeds the stored-WPNN report.
         if (firstPublicationUnconfirmed(match) ||
-            (archiveSimulation(match) != null && (!match.calculationEligible || match.qualityStatus !== 'Validated')))
+            // No score is expected on a scheduled row. Apply the result gate only
+            // once a score exists, including provisional or incomplete outcomes.
+            (archiveSimulation(match) != null && (finished || this.hasRecordedResultData(match)) &&
+                (!match.calculationEligible || match.qualityStatus !== 'Validated')))
             return {finished,forecast:false,outcome:null,pending:false};
         const forecast = side === 'p1' || side === 'p2';
         const result = match.isFinished === true ? finalMatchResult(match) : final;
