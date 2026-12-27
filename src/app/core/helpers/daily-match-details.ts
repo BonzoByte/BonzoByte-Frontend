@@ -26,6 +26,23 @@ export function dailySupplement(m: Partial<Match>, d: MatchDetailsRaw) {
     };
 }
 
+/** A guarded, independent annual input receipt can survive after the daily
+ * forecast is no longer available. This check grants no publication status. */
+export function retainedAnnualInputs(m: Partial<Match>, d: MatchDetailsRaw, receipt: {
+    day: string; id: number; event: number; players: number[]; stamp: string; p: number;
+    n: NonNullable<MatchDetailsRaw['n']>; kind?: string;
+}): boolean {
+    const n = receipt.n;
+    const pair = (a?: number, b?: number) => (a === d.m004 && b === d.m005) || (a === d.m005 && b === d.m004);
+    return !!dailyOrientation(m,d) && !m.locked && !receipt.kind && !d.n && !d['rally49Details'] &&
+        d.m003?.slice(0,10) === receipt.day && m.dateTime?.slice(0,10) === receipt.day &&
+        receipt.id === d.m001 && receipt.event === d.t?.t01 && receipt.players.length === 2 &&
+        pair(receipt.players[0], receipt.players[1]) && pair(n?.axis?.leftPlayerTPId, n?.axis?.rightPlayerTPId) &&
+        receipt.p > 0 && receipt.p < 1 && (receipt.stamp === 'display' || Number.isFinite(Date.parse(receipt.stamp))) &&
+        /^annual-161-v1:(ATP|WTA):20\d\d$/.test(n?.v ?? '') && !!n.warning && n.c === 161 &&
+        !!n.f?.a && Object.keys(n.f.a).length === 161;
+}
+
 const COMPONENTS = ['Blend43','Blend44','Selective45','Surface46','Level47','Experience48'] as const;
 
 /** A separate consensus record, never an old 161-input vector or a grading source. */

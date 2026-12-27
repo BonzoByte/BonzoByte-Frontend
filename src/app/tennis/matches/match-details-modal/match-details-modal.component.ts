@@ -23,7 +23,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SimpleChanges } from '@angular/core';
 import { FixturePreviewComponent } from './fixture-preview.component';
-import { consensusRecord, dailySupplement, dailyMatchDetails, dailyOrientation } from '../../../core/helpers/daily-match-details';
+import { consensusRecord, dailySupplement, dailyMatchDetails, dailyOrientation, retainedAnnualInputs } from '../../../core/helpers/daily-match-details';
 import { knownSurface, lastFiveOnSurface, SurfaceRecord } from '../../../core/helpers/fixture-form';
 import { ratingProbability } from '../../../core/helpers/player-comparison';
 import { ProvisionalScore, reversePublicScore } from '../../../core/helpers/provisional-match-result';
@@ -936,7 +936,8 @@ export class MatchDetailsModalComponent implements OnChanges, OnInit, OnDestroy 
                 const archived=r.kind==='match-inputs'&&!!r.sourceDay&&r.sourceDay<=day&&!!r.n?.warning;
                 const issued=p!=null&&Math.abs(aligned-p)<1e-12&&
                     (!m.publicForecastIssuedAtUtc||r.stamp===new Date(m.publicForecastIssuedAtUtc).toISOString());
-                if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&aligned>0&&aligned<1&&(archived||issued)){
+                const retained=p==null && !m.publicForecastIssuedAtUtc && retainedAnnualInputs(m,raw,r);
+                if(r.day===day&&r.id===m.matchTPId&&r.event===m.tournamentEventTPId&&aligned>0&&aligned<1&&(archived||issued||retained)){
                     // This independent receipt only supplies NN. Never change archive quality, scoring or the other panels.
                     const nn=this.buildNnVm(r.n);
                     if(nn){
