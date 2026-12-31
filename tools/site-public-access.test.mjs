@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { next, rewrite } from '@vercel/functions';
 import { createBetaProxy } from '../server/beta-proxy.mjs';
-import { searchPages, searchEntry } from '../server/public-search-pages.mjs';
+import { searchPages, searchEntry, archiveEntry } from '../server/public-search-pages.mjs';
 import { publicShell } from './build-public-search-entries.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -11,6 +11,33 @@ const settings = { APP_STAGE: 'beta', BETA_PUBLIC_ORIGIN: origin, BETA_BACKEND_O
 const req = (path, method = 'GET', headers = {}) => new Request(origin + path, { method, headers });
 const handler = (override = {}) => createBetaProxy({ settings: { ...settings, ...override }, next, rewrite,
     fetcher() { assert.fail('public browsing must not fetch a beta session'); } });
+
+test('public archives permit indexing without copying arbitrary query parameters into canonical links', async () => {
+    const shell = readFileSync(new URL('../src/index.html',import.meta.url),'utf8');
+    for (const [path,kind,canonical] of [
+        ['/matches/id/1937041?view=details&utm_source=link','match','/matches/id/1937041'],
+        ['/matches/827620822','match',null],
+        ['/players/matches/786013?lang=hr','player','/players/matches/786013'],
+        ['/tournaments/matches/235314','tournament','/tournaments/matches/235314'],
+        ['/matches?day=2026-12-30&fbclid=abc','day','/matches?day=2026-12-30']
+    ]) {
+        assert.doesNotMatch(publicShell(shell,kind),/noindex|nofollow|rel="canonical"/i);
+        for (const method of ['GET','HEAD']) {
+            const r = await handler()(req(path,method));
+            assert.equal(r.headers.get('x-middleware-rewrite'),origin+archiveEntry(kind));
+            assert.equal(r.headers.get('x-robots-tag'),'index, follow');
+            assert.equal(r.headers.get('link'),canonical ? '<'+origin+canonical+'>; rel="canonical"' : null);
+        }
+    }
+    for(const path of ['/matches?day=2026-02-29','/matches?day=2026-12-31&token=x','/matches/id/9007199254740992',
+        '/matches/id/44?view=discussion','/matches/id/1?view=details&view=private','/players/matches/21?email=x','/site-insights','/favourites','/auth/callback']) {
+        assert.match((await handler()(req(path))).headers.get('x-robots-tag'),/noindex/,path);
+    }
+    const slash = await handler()(req('/matches/?lang=en'));
+    assert.equal(slash.status,308);
+    assert.equal(slash.headers.get('location'),'/matches?lang=en');
+    assert.equal((await handler()(req('/matches?lang=en'))).headers.get('x-middleware-rewrite'),origin+searchEntry('/matches'));
+});
 
 test('public pages, deep links and assets open without a code or cookie', async () => {
     for (const p of ['/?ref=example', '/main.js', '/assets/i18n/en.json']) {

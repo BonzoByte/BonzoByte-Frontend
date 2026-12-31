@@ -14,12 +14,14 @@ import { karlovicStories } from './archive-karlovic.mjs';
 import { snailsStories } from './archive-karlovic-hewitt.mjs';
 import { homeLanguage, tennisHome } from './tennis-home.mjs';
 import { createTennisToday } from './tennis-today-feed.mjs';
-import { searchPages, searchEntry, trackingOnly } from './public-search-pages.mjs';
+import { searchPages, publicDestination, trackingOnly } from './public-search-pages.mjs';
 const archiveStories = new Map([[sasaPath,sasaStory],[ancicPath,ancicStory],[ferreroPath,ferreroStory],[goranPath,goranStory],[rainPath,rainStory],[gerryPath,gerryStory],...karlovicStories,...snailsStories]);
 
-const privateHeaders = { 'X-Robots-Tag': 'noindex, nofollow, noarchive',
+const baseHeaders = {
     'Cache-Control': 'private, no-store, max-age=0', 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store',
     'Referrer-Policy': 'same-origin' };
+const privateHeaders = { ...baseHeaders, 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
+const publicHeaders = { ...baseHeaders, 'X-Robots-Tag': 'index, follow' };
 const denied = (status, code) => new Response(JSON.stringify({ code }), {
     status, headers: { ...privateHeaders, 'Content-Type': 'application/json' } });
 const secureOrigin = value => {
@@ -50,7 +52,8 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
         const provisionalResponse=()=>serveProvisionalResults({request,day:provisionalDay,fetcher,headers:privateHeaders});
         if (pathname === '/robots.txt' && ['GET', 'HEAD'].includes(request.method)) {
             const sitemap = accessMode === 'public' ? 'Sitemap: ' + publicOrigin + '/sitemap.xml\n' : '';
-            return new Response(request.method === 'HEAD' ? null : 'User-agent: *\nAllow: /\n' + sitemap, { headers: { ...privateHeaders, 'Content-Type': 'text/plain' } });
+            const headers = accessMode === 'public' ? baseHeaders : privateHeaders;
+            return new Response(request.method === 'HEAD' ? null : 'User-agent: *\nAllow: /\n' + sitemap, { headers: { ...headers, 'Content-Type': 'text/plain' } });
         }
         const forward = () => {
             const destination = new URL(backend);
@@ -68,25 +71,25 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
                 // Open the grid directly. Explicit language links still lead to the reading guide.
                 if (trackingOnly(url.searchParams))
                     return new Response(null, {status: 307, headers: {
-                        ...privateHeaders, 'X-Robots-Tag': 'index, follow', Location: '/matches' + url.search,
+                        ...publicHeaders, Location: '/matches' + url.search,
                     }});
                 // Preserve app/account links carrying other query parameters.
                 if ([...url.searchParams.keys()].some(k => k !== 'lang' && !/^(utm_[a-z_]+|gclid|fbclid)$/.test(k)))
                     return next({ headers: privateHeaders });
                 const lang = homeLanguage(url.searchParams.get('lang'), request.headers.get('accept-language'));
                 return new Response(request.method === 'HEAD' ? null : tennisHome(lang), {headers: {
-                    ...privateHeaders, 'Content-Type':'text/html; charset=utf-8', 'Content-Language':lang,
-                    'X-Robots-Tag':'index, follow', 'Vary':'Accept-Language',
+                    ...publicHeaders, 'Content-Type':'text/html; charset=utf-8', 'Content-Language':lang,
+                    'Vary':'Accept-Language',
                 }});
             }
             if (['/tennis-stats','/tennis-stats/','/tennis-today','/tennis-today/','/sitemap.xml'].includes(pathname) || archiveStories.has(pathname.replace(/\/$/,''))) {
                 if (!['GET','HEAD'].includes(request.method)) return denied(405, 'METHOD_NOT_ALLOWED');
-                if (pathname.endsWith('/')) return new Response(null, {status:308,headers:{...privateHeaders,Location:pathname.slice(0,-1)+url.search}});
+                if (pathname.endsWith('/')) return new Response(null, {status:308,headers:{...publicHeaders,Location:pathname.slice(0,-1)+url.search}});
                 if (pathname === '/tennis-today') return tennisToday({request,backend,fetcher,headers:privateHeaders});
                 const isArticle = pathname !== '/sitemap.xml';
                 const body = isArticle ? (archiveStories.get(pathname) ?? tennisFieldNote) : '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/?lang=en','/?lang=hr','/tennis-stats','/tennis-today',...archiveStories.keys(),...searchPages.keys()].map(p=>'<url><loc>https://bonzobyte.com'+p+'</loc></url>').join('')+'</urlset>';
                 return new Response(request.method === 'HEAD' ? null : body, {headers:{
-                    ...privateHeaders,'X-Robots-Tag':isArticle ? 'index, follow' : privateHeaders['X-Robots-Tag'],
+                    ...(isArticle ? publicHeaders : baseHeaders),
                     'Content-Type':isArticle?'text/html; charset=utf-8':'application/xml; charset=utf-8',
                 }});
             }
@@ -108,8 +111,17 @@ export function createBetaProxy({ settings, next, rewrite, fetcher = fetch }) {
             if (provisionalDay) return provisionalResponse();
             if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/uploads'
                 || pathname.startsWith('/uploads/') || pathname.startsWith('/static/')) return forward();
-            if (['GET','HEAD'].includes(request.method) && searchPages.has(pathname) && trackingOnly(url.searchParams))
-                return rewrite(new URL(searchEntry(pathname),publicOrigin),{headers:{...privateHeaders,'X-Robots-Tag':'index, follow'}});
+            if (['GET','HEAD'].includes(request.method)) {
+                const path = pathname.replace(/\/$/, '');
+                const page = publicDestination(path, url.searchParams);
+                if (page) {
+                    if (path !== pathname)
+                        return new Response(null, {status:308, headers:{...publicHeaders, Location:path + url.search}});
+                    const headers = { ...publicHeaders };
+                    if (page.canonical) headers.Link = '<' + publicOrigin + page.canonical + '>; rel="canonical"';
+                    return rewrite(new URL(page.entry, publicOrigin), {headers});
+                }
+            }
             return next({ headers: privateHeaders });
         }
         if (['/beta', '/beta/request', '/beta/verify', '/beta/logout'].includes(pathname)) {

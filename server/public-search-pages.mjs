@@ -17,4 +17,41 @@ export const searchPages = new Map([
     ['/matches/id/1937042', ['Yusuke Takahashi vs Ryuki Matsuda in Yokohama', 'Explore the archived Yokohama match featured in the BonzoByte story about winning with fewer games.']],
 ]);
 export const searchEntry = p => '/search-entries/'+p.slice(1).replaceAll('/','--')+'.html';
-export const trackingOnly = params => [...params.keys()].every(k=>/^(utm_[a-z_]+|gclid|fbclid)$/.test(k));
+const trackingKey = key => /^(utm_[a-z_]+|gclid|fbclid)$/.test(key);
+export const trackingOnly = params => [...params.keys()].every(trackingKey);
+
+// Keep the unbounded archive out of the static sitemap. Each route family
+// shares an app entry, with the individual canonical URL supplied at request time.
+export const archiveEntries = new Map([
+    ['match', ['Tennis match details', 'Explore the players, tournament and available match results.']],
+    ['player', ['Player match history', 'Browse this player’s matches, opponents and results.']],
+    ['tournament', ['Tournament matches', 'Browse matches and results from this tournament.']],
+    ['day', ['Daily tennis matches', 'Browse tennis matches and results for the selected date.']],
+]);
+export const archiveEntry = kind => '/search-entries/archive-' + kind + '.html';
+
+export function publicDestination(path, params) {
+    const route = /^\/(matches\/id|matches|players\/matches|tournaments\/matches)\/([1-9]\d{0,15})$/.exec(path);
+    if (route && !Number.isSafeInteger(Number(route[2]))) return null;
+    const match = route && route[1].startsWith('matches');
+    let day;
+    for (const [key,value] of params) {
+        if (trackingKey(key)) continue;
+        if (key === 'lang' && /^(en|hr|auto)$/.test(value) && params.getAll(key).length === 1) continue;
+        if (match && key === 'view' && value === 'details' && params.getAll(key).length === 1) continue;
+        if (path === '/matches' && key === 'day' && !day && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+            const date = new Date(value + 'T12:00:00Z');
+            if (Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === value) {
+                day = value;
+                continue;
+            }
+        }
+        return null;
+    }
+    if (day) return { entry: archiveEntry('day'), canonical: path + '?day=' + day };
+    if (searchPages.has(path)) return { entry: searchEntry(path) };
+    if (!route) return null;
+    const kind = match ? 'match' : route[1] === 'players/matches' ? 'player' : 'tournament';
+    // The client resolves a legacy TPId to its real MatchId. Never guess it here.
+    return { entry: archiveEntry(kind), canonical: route[1] === 'matches' ? null : path };
+}

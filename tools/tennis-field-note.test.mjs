@@ -24,7 +24,15 @@ test('the homepage, article and daily desk are indexable; no client execution ne
  assert.equal((await go('/tennis-today/')).headers.get('location'),'/tennis-today');assert.equal((await go('/tennis-today','invited')).status,303);
  assert.equal(noindex.test('/'),false);
  for(const p of [...searchPages.keys(),sasaPath,ancicPath,ferreroPath,goranPath,rainPath,gerryPath]) assert.equal(noindex.test(p),false,p);
- for(const p of ['/index.html','/matches/id/9999','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note','/players-extra','/competition/profiles/111','/search-entries/matches.html']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
+ for(const p of ['/robots.txt','/sitemap.xml','/matches/','/matches/id/9999','/matches/123','/players/matches/42','/tournaments/matches/7','/tennis-stats/']){
+   assert.equal(noindex.test(p),false,p);
+   for(const method of ['GET','HEAD']){
+     const r=await go(p,'public',method);
+     assert.doesNotMatch(r.headers.get('x-robots-tag')??'',/noindex|nofollow/,p);
+     assert.match((await go(p,'invited',method)).headers.get('x-robots-tag'),/noindex/,p);
+   }
+ }
+ for(const p of ['/index.html','/matches/id/0','/matches/id/2/extra','/players/matches/001','/tournaments/matches/abc','/robotsXtxt','/sitemap.xml.bak','/my-profile','/api/archives/status','/tennis-stats-any','/tennis-stats/note','/players-extra','/competition/profiles/111','/search-entries/matches.html','/search-entries/archive-match.html']){assert.ok(noindex.test(p));assert.match((await go(p)).headers.get('x-robots-tag'),/noindex/);}
  assert.equal((await go('/tennis-stats/')).headers.get('location'),'/tennis-stats');
  assert.equal(await (await go('/tennis-stats','public','HEAD')).text(),'');
  assert.equal((await go('/tennis-stats','invited')).status,303);assert.equal((await go('/tennis-stats','public','POST')).status,403);
